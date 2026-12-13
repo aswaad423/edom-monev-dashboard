@@ -67,7 +67,7 @@ export function DataTable({ columns, rows, searchKeys = [], caption }) {
 }
 
 /** Grafik batang horizontal sederhana (label + bar + nilai). */
-export function HBars({ rows, getLabel, getValue, getSuffix = () => '', max, color = '#0f766e' }) {
+export function HBars({ rows, getLabel, getValue, getSuffix = () => '', max, color = '#4f6f52' }) {
   const m = max ?? Math.max(...rows.map(getValue).filter((v) => v != null), 1);
   return (
     <div className="hbars">
@@ -99,7 +99,7 @@ export function CiChart({ rows, getLabel, getMean, getLo, getHi, highlight = 3 }
       {sorted.map((r, i) => {
         const mean = getMean(r), a = getLo(r), b = getHi(r);
         const isLow = i < highlight, isHigh = i >= sorted.length - highlight;
-        const color = isLow ? '#b91c1c' : isHigh ? '#15803d' : '#0f766e';
+        const color = isLow ? '#a23b2e' : isHigh ? '#4c7a54' : '#4f6f52';
         return (
           <div className="ci-row" key={i}>
             <div className="ci-label" title={getLabel(r)}>{getLabel(r)}</div>
@@ -119,8 +119,8 @@ export function CiChart({ rows, getLabel, getMean, getLo, getHi, highlight = 3 }
 }
 
 const WARNA_PREDIKAT = {
-  'Sangat Baik': '#15803d', 'Baik': '#0f766e', 'Cukup Baik': '#d97706',
-  'Kurang Baik': '#ea580c', 'Tidak Baik': '#b91c1c',
+  'Sangat Baik': '#4c7a54', 'Baik': '#4f6f52', 'Cukup Baik': '#a97c2f',
+  'Kurang Baik': '#b06a35', 'Tidak Baik': '#a23b2e',
 };
 
 /** Donut distribusi predikat (SVG, tanpa library). */
@@ -195,7 +195,7 @@ export function Heatmap({ data }) {
   const warna = (v) => {
     if (v == null) return '#f1f5f4';
     const t = Math.max(0, Math.min(1, (v - 3.4) / 1.6));
-    const rC = Math.round(254 - t * 60), gC = Math.round(202 + t * 44), bC = Math.round(202 - t * 42);
+    const rC = Math.round(243 - t * 65), gC = Math.round(217 - t * 16), bC = Math.round(200 - t * 34);
     return `rgb(${rC},${gC},${bC})`;
   };
   return (

@@ -508,7 +508,7 @@ export default function App() {
               <Section tone="blue" title="Kata teratas dalam komentar" note="Daftar ini hanya menunjukkan kata yang paling sering muncul dan yang paling khas dibanding komentar lain. Sering muncul bukan berarti positif atau negatif — kata “tidak” dan “kurang” justru sengaja dipertahankan karena mengubah makna.">
                 <div className="grid2">
                   <div><h3>Frekuensi</h3>
-                    <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#0f766e" /></div>
+                    <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#4f6f52" /></div>
                   <div><h3>Rata-rata TF-IDF</h3>
                     <DataTable rows={data.komentar.kata_top_tfidf.slice(0, 10)} columns={[
                       { key: 'kata', label: 'Kata' }, { key: 'rata_tfidf', label: 'Rata TF-IDF', render: (r) => fmt(r.rata_tfidf, 4) },
@@ -588,7 +588,7 @@ export default function App() {
               ) : (
                 <>
                   <p>Model {data.topik.model_embedding} · K={data.topik.k} · silhouette {fmt(data.topik.silhouette_cosine, 4)} · ARI antar-seed {fmt(data.topik.ari_rata_rata, 4)}</p>
-                  <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#7c3aed" />
+                  <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#8a6d3b" />
                   <DataTable rows={data.topik.profil} columns={[
                     { key: 'cluster', label: 'Cluster' }, { key: 'nama_topik', label: 'Topik (interpretasi)' },
                     { key: 'jumlah_komentar', label: 'Komentar' }, { key: 'persen', label: '%', render: (r) => `${fmt(r.persen, 1)}%` },
