@@ -3,6 +3,8 @@ import { analyzeDemo, analyzeFile, exportUrl, getHealth, sampleCsvUrl } from './
 import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
 const TABS = ['Ringkasan', 'Aspek & Dimensi', 'Per MK / Dosen / Kelas', 'Komentar & Temuan', 'Kualitas & Validasi', 'Topik Komentar'];
+// Tab tujuan ketika kartu Sorotan Utama diklik (urutan sama dengan kartu di buatSorotan).
+const SOROTAN_TAB = ['Aspek & Dimensi', 'Aspek & Dimensi', 'Ringkasan', 'Komentar & Temuan', 'Komentar & Temuan', 'Aspek & Dimensi'];
 
 const kelCols = (nameKey, nameLabel) => [
   { key: nameKey, label: nameLabel },
@@ -26,7 +28,18 @@ export default function App() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState(TABS[0]);
   const [health, setHealth] = useState(null);
+  const [view, setView] = useState('upload'); // 'upload' | 'hasil'
   const hasilRef = useRef(null);
+  const fileRef = useRef(null);
+
+  function keHalamanHasil() {
+    setView('hasil');
+    setTimeout(() => hasilRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  }
+  function kembaliKeUnggahan() {
+    setView('upload');
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 60);
+  }
 
   useEffect(() => { getHealth().then(setHealth).catch(() => {}); }, []);
 
@@ -35,8 +48,8 @@ export default function App() {
     try {
       const res = await fn();
       setData(res); setTab(TABS[0]);
-      // Pindah halus ke hasil analisis keseluruhan begitu selesai.
-      setTimeout(() => hasilRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+      // Berpindah ke halaman hasil begitu analisis selesai.
+      keHalamanHasil();
     } catch (e) {
       setData(null);
       setError(e.message || 'Gagal menganalisis. Periksa format file (butuh kolom NIM/Nama/MK/Dosen/Q1..Q15/Komentar).');
@@ -93,6 +106,24 @@ export default function App() {
         </div>
       </header>
 
+      {view === 'upload' && (
+      <>
+      <div className="pilihan-grid" aria-label="Cara memulai">
+        <button type="button" className="pilihan pilihan-teal" onClick={() => fileRef.current?.click()}>
+          <span className="pilihan-judul">1 · Unggah File Anda</span>
+          <span className="pilihan-isi">Pilih CSV/XLSX hasil ekspor Monev, lalu klik “Analisis File”.</span>
+        </button>
+        <button type="button" className="pilihan pilihan-amber" disabled={loading}
+          onClick={() => run(() => analyzeDemo(opts))}>
+          <span className="pilihan-judul">2 · Lihat Data Demo</span>
+          <span className="pilihan-isi">Coba dulu dengan data contoh buatan — tanpa file apa pun. Cocok untuk mengenal dasbor.</span>
+        </button>
+        <a className="pilihan pilihan-netral" href={sampleCsvUrl}>
+          <span className="pilihan-judul">3 · Unduh CSV Demo</span>
+          <span className="pilihan-isi">Unduh contoh berkasnya, buka untuk melihat kolom yang dibutuhkan, lalu unggah kembali sebagai latihan.</span>
+        </a>
+      </div>
+
       <section className="card upload">
         <h2>Unggah Dataset Monev</h2>
         <p className="muted small intro-text">
@@ -102,24 +133,31 @@ export default function App() {
           diganti pseudonim (R001, R002, …) dan komentar disensor ([NIM], [NAMA], [DOSEN]).
           Setelah analisis selesai, halaman akan berpindah sendiri ke ringkasan hasil keseluruhan.
         </p>
-        <input type="file" accept=".csv,.xlsx,.xls" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+        <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         <span className="muted small">{file ? file.name : 'Belum ada file dipilih'}</span>
         <div className="opts">
           <label>Min. isian kelompok <input type="number" min="1" value={opts.min_isian}
-            onChange={(e) => setOpts({ ...opts, min_isian: Number(e.target.value) })} /></label>
+            onChange={(e) => setOpts({ ...opts, min_isian: Number(e.target.value) })} />
+            <span className="hint">Kelompok berisi responden lebih sedikit dari angka ini ditandai “Indikatif” (belum cukup untuk disimpulkan).</span></label>
           <label>Bootstrap <select value={opts.n_boot} onChange={(e) => setOpts({ ...opts, n_boot: Number(e.target.value) })}>
             <option value={500}>500 (cepat)</option><option value={1000}>1000</option><option value={2000}>2000 (seperti notebook)</option>
-          </select></label>
+          </select>
+            <span className="hint">Dipakai menghitung kisaran wajar (CI 95%) dari rata-rata — makin besar makin teliti, makin lambat.</span></label>
           <label><input type="checkbox" checked={opts.hapus_isian_ganda}
-            onChange={(e) => setOpts({ ...opts, hapus_isian_ganda: e.target.checked })} /> Tangani isian ganda (pakai terakhir)</label>
+            onChange={(e) => setOpts({ ...opts, hapus_isian_ganda: e.target.checked })} /> Tangani isian ganda (pakai terakhir)
+            <span className="hint">Bila mahasiswa yang sama mengisi MK+dosen yang sama dua kali, hanya isian terakhir yang dipakai.</span></label>
           <label><input type="checkbox" checked={opts.enable_clustering}
-            onChange={(e) => setOpts({ ...opts, enable_clustering: e.target.checked })} /> Clustering MPNet+K-Means (berat, butuh install opsional)</label>
+            onChange={(e) => setOpts({ ...opts, enable_clustering: e.target.checked })} /> Clustering MPNet+K-Means (berat, butuh install opsional)
+            <span className="hint">Mengelompokkan komentar ke tema topik. Boleh dibiarkan mati — analisis skor & komentar tetap jalan penuh.</span></label>
         </div>
         <div className="actions">
           <button className="primary" disabled={loading || !file}
             onClick={() => run(() => analyzeFile(file, opts))}>{loading ? 'Menganalisis…' : 'Analisis File'}</button>
-          <button disabled={loading} onClick={() => run(() => analyzeDemo(opts))}>Muat Data Demo</button>
+          <button className="btn-demo" disabled={loading} onClick={() => run(() => analyzeDemo(opts))}>Muat Data Demo</button>
           <a className="btn" href={sampleCsvUrl}>Unduh CSV Demo</a>
+          {data && (
+            <button className="primary" onClick={keHalamanHasil}>Lihat Hasil Analisis Terakhir →</button>
+          )}
         </div>
         {opts.enable_clustering && !health?.clustering_available && (
           <p className="warn">Peringatan: sentence-transformers tidak terpasang di server, clustering akan berstatus gagal (analisis inti tetap jalan). Lihat README: requirements-optional.txt.</p>
@@ -127,11 +165,66 @@ export default function App() {
         {error && <p className="error">{error}</p>}
       </section>
 
-      {!data && !loading && <p className="muted">Unggah file atau klik “Muat Data Demo” untuk melihat dashboard.</p>}
+      <section className="card tone-soft panduan">
+        <h2>Panduan untuk Pembaca Baru</h2>
+        <p className="muted small">Klik judul di bawah ini untuk membuka penjelasannya. Semua istilah dijelaskan dengan bahasa sehari-hari.</p>
 
-      {data && ov && (
+        <details>
+          <summary>Cara menggunakan dasbor ini (3 langkah)</summary>
+          <ol>
+            <li><b>Pilih cara memulai</b> pada tiga kartu di atas: unggah file Anda, atau coba Data Demo terlebih dahulu.</li>
+            <li><b>Klik “Analisis File”</b> (atau “Muat Data Demo”). Tunggu sebentar — prosesnya menghitung skor, predikat, dan membaca komentar.</li>
+            <li><b>Halaman hasil akan terbuka sendiri.</b> Mulailah dari tab <b>Ringkasan</b>: baca kartu <i>Sorotan Utama</i>, lalu <i>Kesimpulan &amp; Rekomendasi</i>. Tab lain merinci per aspek, per mata kuliah/dosen/kelas, dan komentar. Untuk kembali ke halaman unggah, gunakan tombol <b>“← Kembali ke Unggahan”</b> di halaman hasil.</li>
+          </ol>
+        </details>
+
+        <details>
+          <summary>Kolom apa saja yang dibutuhkan? (dengan contoh)</summary>
+          <p>Berkas (.csv/.xlsx) cukup berisi kolom-kolom berikut — urutannya bebas:</p>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>NIM</th><th>Nama</th><th>MK</th><th>Dosen</th><th>Q1 s.d. Q15</th><th>Komentar &amp; Saran</th></tr></thead>
+              <tbody><tr>
+                <td>20250001</td><td>Mahasiswa Uji</td><td>Struktur Data</td><td>Dr. Contoh, M.T.</td>
+                <td>5, 4, 5, 4, … (angka 1–5)</td><td>“Penjelasan materinya jelas dan mudah diikuti.”</td>
+              </tr></tbody>
+            </table>
+          </div>
+          <p className="muted small">Kolom “Rata-rata” dan “Predikat” dari formulir boleh ikut atau tidak — dasbor menghitungnya ulang sendiri. Kolom Q16 dan Semester bersifat opsional.</p>
+        </details>
+
+        <details>
+          <summary>Istilah-istilah, dijelaskan sederhana</summary>
+          <dl className="glosarium">
+            <dt>Rata-rata skor &amp; Predikat</dt>
+            <dd>Setiap mahasiswa menjawab 15 butir (Q1–Q15) dengan nilai 1–5. Rata-rata kelima belas nilai itu adalah skornya: di atas 4,20 disebut <b>Sangat Baik</b>, di atas 3,40 <b>Baik</b>, dan seterusnya.</dd>
+            <dt>CI 95% (kisaran wajar)</dt>
+            <dd>Taksiran batas bawah–atas dari rata-rata. Bila dua kelompok kisarannya jauh terpisah, perbedaannya cenderung nyata; bila tumpang tindih, jangan buru-buru menyimpulkan ada perbedaan.</dd>
+            <dt>Cronbach's Alpha</dt>
+            <dd>Ukuran apakah 15 butir pertanyaan bergerak bersama secara konsisten. Nilai mendekati 1 berarti sangat konsisten — tetapi nilai yang sangat tinggi juga bisa berarti jawaban terlalu seragam (efek halo).</dd>
+            <dt>Indikatif (n &lt; batas)</dt>
+            <dd>Kelompok dengan isian sedikit (bawaan: kurang dari 5). Angkanya ditampilkan apa adanya, tetapi jangan dijadikan dasar kesimpulan yang kuat.</dd>
+            <dt>Keluhan / Saran &amp; Prioritas Tinggi</dt>
+            <dd>Sistem membaca komentar kata per kata dan menandai bagian yang berbunyi keluhan atau saran. <b>Prioritas Tinggi</b> berarti keluhan itu muncul pada isian yang nilainya rendah atau berulang di mata kuliah yang sama — bagian inilah yang paling layak dibaca manual oleh program studi.</dd>
+            <dt>Komentar tersensor</dt>
+            <dd>Nama, NIM, email, dan nomor telepon yang tidak sengaja tertulis di komentar diganti tanda kurung seperti [NAMA] atau [DOSEN], supaya identitas tidak tersebar.</dd>
+          </dl>
+        </details>
+      </section>
+
+      {!data && !loading && <p className="muted">Unggah file atau klik “Muat Data Demo” untuk melihat dashboard.</p>}
+      </>
+      )}
+
+      {view === 'hasil' && data && ov && (
         <div className="hasil-wrap" ref={hasilRef} id="hasil">
-          <p className="muted small">{proyekNote} · Hasil tersimpan sementara di server untuk unduhan (kedaluwarsa ±1 jam).</p>
+          <div className="header-hasil">
+            <button className="btn-back" onClick={kembaliKeUnggahan}>← Kembali ke Unggahan</button>
+            <div>
+              <h2 className="judul-hasil">Hasil Analisis Keseluruhan</h2>
+              <p className="muted small" style={{ margin: 0 }}>{proyekNote} · Hasil tersimpan sementara di server untuk unduhan (kedaluwarsa ±1 jam).</p>
+            </div>
+          </div>
           <div className="actions">
             <a className="btn primary" href={exportUrl(data.job_id, 'excel')}>Unduh Excel (laporan_EDOM.xlsx)</a>
             <a className="btn" href={exportUrl(data.job_id, 'ringkasan')}>Unduh Ringkasan Akhir (.txt)</a>
@@ -161,10 +254,14 @@ export default function App() {
                 <Section tone="soft" title="Sorotan utama" note="Ringkasan otomatis dari hasil analisis — bacaan pertama untuk pimpinan dan dosen.">
                   <div className="sorotan-grid">
                     {sorotan.map((s, i) => (
-                      <div className={`sorotan-card ${s.tone}`} key={i}>
+                      <div className={`sorotan-card clickable ${s.tone}`} key={i} role="button" tabIndex={0}
+                        title="Klik untuk membuka tab terkait"
+                        onClick={() => setTab(SOROTAN_TAB[i] || TABS[0])}
+                        onKeyDown={(e) => { if (e.key === 'Enter') setTab(SOROTAN_TAB[i] || TABS[0]); }}>
                         <div className="sorotan-label">{s.label}</div>
                         <div className="sorotan-value">{s.value}</div>
                         <div className="sorotan-sub">{s.sub}</div>
+                        <div className="sorotan-cta">Lihat rinciannya →</div>
                       </div>
                     ))}
                   </div>
