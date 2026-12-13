@@ -72,7 +72,45 @@ export default function App() {
     : 'rendah, instrumennya perlu ditinjau lebih lanjut';
 
   return (
-    <div className="page">
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">ED</span>
+          <div><b>EDOM Monev</b><span>Monitoring Pembelajaran</span></div>
+        </div>
+        <nav className="side-menu" aria-label="Menu utama">
+          <div className="side-label">MENU UTAMA</div>
+          <button type="button" className={`side-item${view === 'upload' ? ' active' : ''}`} onClick={kembaliKeUnggahan}>
+            Beranda<span className="side-sub">Unggah berkas &amp; panduan</span>
+          </button>
+          <button type="button" className={`side-item${view === 'hasil' ? ' active' : ''}`} disabled={!data} onClick={keHalamanHasil}>
+            Hasil Analisis<span className="side-sub">{data ? 'Buka halaman hasil' : 'Belum ada — jalankan analisis dulu'}</span>
+          </button>
+          <div className="side-label">RINCIAN HASIL</div>
+          {TABS.map((t) => (
+            <button type="button" key={t} disabled={!data}
+              className={`side-item${view === 'hasil' && tab === t ? ' active' : ''}`}
+              onClick={() => { setTab(t); keHalamanHasil(); }}>{t}</button>
+          ))}
+        </nav>
+        <div className="side-foot">
+          <span className="side-dot" /> API {health ? health.status : '…'}
+          <span className="side-foot-sub">{health?.clustering_available ? 'Pengelompokan topik tersedia' : 'Pengelompokan topik: opsional, nonaktif'}</span>
+        </div>
+      </aside>
+
+      <div className="main">
+      <header className="topbar">
+        <div className="topbar-crumb">
+          <b>{view === 'upload' ? 'Beranda' : 'Hasil Analisis'}</b>
+          <span>{view === 'upload' ? 'Unggah & panduan' : tab}</span>
+        </div>
+        <div className="topbar-pills">
+          <span className="pill pill-live"><i />API Terhubung</span>
+          <span className="pill pill-mode">{!data ? 'Belum ada data' : data.is_demo ? 'Data simulasi (demo)' : 'Data asli'}</span>
+        </div>
+      </header>
+
       <header className="hero">
         <div className="hero-inner">
           <div className="hero-badge">MONITORING &amp; EVALUASI PEMBELAJARAN</div>
@@ -508,7 +546,7 @@ export default function App() {
               <Section tone="blue" title="Kata teratas dalam komentar" note="Daftar ini hanya menunjukkan kata yang paling sering muncul dan yang paling khas dibanding komentar lain. Sering muncul bukan berarti positif atau negatif — kata “tidak” dan “kurang” justru sengaja dipertahankan karena mengubah makna.">
                 <div className="grid2">
                   <div><h3>Frekuensi</h3>
-                    <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#4f6f52" /></div>
+                    <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#2F1B41" /></div>
                   <div><h3>Rata-rata TF-IDF</h3>
                     <DataTable rows={data.komentar.kata_top_tfidf.slice(0, 10)} columns={[
                       { key: 'kata', label: 'Kata' }, { key: 'rata_tfidf', label: 'Rata TF-IDF', render: (r) => fmt(r.rata_tfidf, 4) },
@@ -588,7 +626,7 @@ export default function App() {
               ) : (
                 <>
                   <p>Model {data.topik.model_embedding} · K={data.topik.k} · silhouette {fmt(data.topik.silhouette_cosine, 4)} · ARI antar-seed {fmt(data.topik.ari_rata_rata, 4)}</p>
-                  <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#8a6d3b" />
+                  <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#FA8617" />
                   <DataTable rows={data.topik.profil} columns={[
                     { key: 'cluster', label: 'Cluster' }, { key: 'nama_topik', label: 'Topik (interpretasi)' },
                     { key: 'jumlah_komentar', label: 'Komentar' }, { key: 'persen', label: '%', render: (r) => `${fmt(r.persen, 1)}%` },
@@ -610,6 +648,7 @@ export default function App() {
           </footer>
         </div>
       )}
+      </div>
     </div>
   );
 }
