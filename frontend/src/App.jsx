@@ -330,7 +330,7 @@ export default function App() {
                 </Section>
               )}
 
-              <Section title="Distribusi nilai & predikat" note="Skor resmi adalah rata-rata jawaban Q1–Q15. Q16 tentang kepuasan umum, bila ada di berkas Anda, dihitung tersendiri dan tidak mengubah skor resmi.">
+              <Section tone="blue" title="Distribusi nilai & predikat" note="Skor resmi adalah rata-rata jawaban Q1–Q15. Q16 tentang kepuasan umum, bila ada di berkas Anda, dihitung tersendiri dan tidak mengubah skor resmi.">
                 <div className="grid2">
                   <div>
                     <h3>Seluruh jawaban</h3>
@@ -352,7 +352,7 @@ export default function App() {
                 </div>
               </Section>
 
-              <Section title="Aspek terendah vs tertinggi" note="Perbedaan antara aspek tertinggi dan terendah hanya dianggap meyakinkan bila kisaran wajar selisihnya tidak melewati nol.">
+              <Section tone="warm" title="Aspek terendah vs tertinggi" note="Perbedaan antara aspek tertinggi dan terendah hanya dianggap meyakinkan bila kisaran wajar selisihnya tidak melewati nol.">
                 <p>
                   Tertinggi <b>{data.aspek_banding.tertinggi.q}</b> ({fmt(data.aspek_banding.tertinggi.rata_rata)}) vs terendah{' '}
                   <b>{data.aspek_banding.terendah.q}</b> ({fmt(data.aspek_banding.terendah.rata_rata)}): selisih{' '}
@@ -477,7 +477,7 @@ export default function App() {
                 <KpiBox label="Memuat saran" value={fmtInt(data.temuan.komentar_saran)} sub={`${fmt(data.temuan.persen_saran, 1)}%`} />
                 <KpiBox label="Temuan spesifik" value={fmtInt(data.temuan.temuan_spesifik)} sub={`pertahankan: ${fmtInt(data.temuan.pertahankan)}`} />
               </div>
-              <Section title="Tema keluhan & saran" note="Penandaannya memakai aturan kata dan frasa, bukan penilaian perasaan otomatis. Satu komentar bisa sekaligus berisi keluhan dan saran, jadi jumlah keduanya tidak harus sama dengan jumlah komentar.">
+              <Section tone="rose" title="Tema keluhan & saran" note="Penandaannya memakai aturan kata dan frasa, bukan penilaian perasaan otomatis. Satu komentar bisa sekaligus berisi keluhan dan saran, jadi jumlah keduanya tidak harus sama dengan jumlah komentar.">
                 {data.temuan.tema.length > 0 ? (
                   <TemaChart rows={data.temuan.tema} />
                 ) : <p className="muted">Tidak ada komentar yang tertandai sebagai keluhan atau saran.</p>}
@@ -488,7 +488,7 @@ export default function App() {
                   { key: 'rata_skor_isian', label: 'Rata skor isian', render: (r) => fmt(r.rata_skor_isian) },
                   { key: 'persen_dari_komentar', label: '% komentar', render: (r) => `${fmt(r.persen_dari_komentar, 1)}%` }]} />
               </Section>
-              <Section title="Prioritas tinggi — untuk dibaca manual" note="Bagian ini sengaja hanya menampilkan kode dosen (Dosen-001, Dosen-002, …) dan kutipan yang sudah disensor identitasnya — cukup untuk ditindaklanjuti tanpa membuka siapa orangnya.">
+              <Section tone="rose" title="Prioritas tinggi — untuk dibaca manual" note="Bagian ini sengaja hanya menampilkan kode dosen (Dosen-001, Dosen-002, …) dan kutipan yang sudah disensor identitasnya — cukup untuk ditindaklanjuti tanpa membuka siapa orangnya.">
                 {data.temuan.prioritas_tinggi.map((r, i) => (
                   <div className="finding" key={i}>
                     <div className="finding-head"><Badge text={r.jenis} /><b>{r.tema}</b>
@@ -505,7 +505,7 @@ export default function App() {
                   { key: 'usulan_awal_tindak_lanjut', label: 'Usulan tindak lanjut' },
                   { key: 'status_validasi_prodi', label: 'Status' }]} />
               </Section>
-              <Section title="Kata teratas dalam komentar" note="Daftar ini hanya menunjukkan kata yang paling sering muncul dan yang paling khas dibanding komentar lain. Sering muncul bukan berarti positif atau negatif — kata “tidak” dan “kurang” justru sengaja dipertahankan karena mengubah makna.">
+              <Section tone="blue" title="Kata teratas dalam komentar" note="Daftar ini hanya menunjukkan kata yang paling sering muncul dan yang paling khas dibanding komentar lain. Sering muncul bukan berarti positif atau negatif — kata “tidak” dan “kurang” justru sengaja dipertahankan karena mengubah makna.">
                 <div className="grid2">
                   <div><h3>Frekuensi</h3>
                     <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#0f766e" /></div>
@@ -556,7 +556,7 @@ export default function App() {
                   { key: 'jenis', label: 'Jenis' }, { key: 'penulisan_asli', label: 'Penulisan asli' },
                   { key: 'hasil_seragam', label: 'Hasil seragam', render: (r) => r.hasil_seragam ?? '—' }]} />
               </Section>
-              <Section title="Uji kesesuaian klasifikasi otomatis" note={data.validasi.catatan}>
+              <Section tone="warm" title="Uji kesesuaian klasifikasi otomatis" note={data.validasi.catatan}>
                 <p>Sampel: {fmtInt(data.validasi.n_sampel)} ({fmtInt(data.validasi.n_terdeteksi)} terdeteksi + {fmtInt(data.validasi.n_tidak)} tidak) ·
                   sesuai {fmtInt(data.validasi.sesuai)} / tidak {fmtInt(data.validasi.tidak_sesuai)}.
                   Pelabelan manusia sesungguhnya belum dilakukan — jangan klaim akurasi terhadap penilaian manusia.</p>
