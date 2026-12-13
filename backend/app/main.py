@@ -1,0 +1,137 @@
+"""FastAPI: upload MONEV -> analisis EDOM -> JSON untuk React; ekspor Excel/CSV/TXT."""
+import importlib.util
+import os
+import tempfile
+import time
+import uuid
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from .analysis import analyze_dataframe
+from .config import AnalysisConfig
+from .demo import demo_dataframe
+from .export import build_csv, build_excel
+from .prep import AnalysisError, load_dataframe
+
+MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "10"))
+JOB_TTL_DETIK = int(os.environ.get("JOB_TTL_DETIK", "3600"))
+
+app = FastAPI(title="EDOM Monev Dashboard API",
+              description="Analisis EDOM/Monev pembelajaran dari notebook: skor Q1-Q15, komentar, keluhan/saran berbasis aturan. Clustering MPNet opsional.",
+              version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in os.environ.get("FRONTEND_ORIGINS", "*").split(",")],
+    allow_methods=["*"], allow_headers=["*"])
+
+_jobs: dict = {}
+
+
+def _clean_jobs():
+    now = time.time()
+    for jid in [k for k, v in list(_jobs.items()) if now - v["created"] > JOB_TTL_DETIK]:
+        del _jobs[jid]
+
+
+def _run(raw, cfg: AnalysisConfig, filename: str, is_demo: bool):
+    try:
+        payload, tables, ringkasan = analyze_dataframe(raw, cfg, filename=filename, is_demo=is_demo)
+    except AnalysisError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    _clean_jobs()
+    _jobs[payload["job_id"]] = {"tables": tables, "ringkasan": ringkasan, "created": time.time()}
+    return payload
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "clustering_available": importlib.util.find_spec("sentence_transformers") is not None,
+        "clustering_default": "disabled (aktif bila library terpasang & enable_clustering=true)",
+        "max_upload_mb": MAX_UPLOAD_MB,
+    }
+
+
+@app.post("/api/analyze")
+def analyze(
+    file: UploadFile = File(...),
+    seed: int = Form(42),
+    k_topik: int = Form(4),
+    min_isian: int = Form(5),
+    n_boot: int = Form(1000),
+    batas_kelengkapan: float = Form(80.0),
+    hapus_isian_ganda: bool = Form(True),
+    enable_clustering: bool = Form(False),
+):
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in (".csv", ".xlsx", ".xls"):
+        raise HTTPException(status_code=422, detail="Format file harus .csv, .xlsx, atau .xls.")
+    data = file.file.read(MAX_UPLOAD_MB * 1024 * 1024 + 1)
+    if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=f"File melebihi {MAX_UPLOAD_MB} MB.")
+    if not data:
+        raise HTTPException(status_code=422, detail="File kosong.")
+    try:
+        raw = load_dataframe(data, file.filename or "data")
+    except AnalysisError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    cfg = AnalysisConfig(seed=seed, k_topik=k_topik, min_isian=min_isian,
+                         n_boot=max(100, min(n_boot, 5000)), batas_kelengkapan=batas_kelengkapan,
+                         hapus_isian_ganda=hapus_isian_ganda, enable_clustering=enable_clustering)
+    return _run(raw, cfg, filename=file.filename or "data", is_demo=False)
+
+
+@app.post("/api/demo")
+def demo(enable_clustering: bool = Form(False)):
+    cfg = AnalysisConfig(enable_clustering=enable_clustering)
+    return _run(demo_dataframe(), cfg, filename="data_demo_sintetis.csv", is_demo=True)
+
+
+@app.get("/api/sample-csv")
+def sample_csv():
+    csv_bytes = demo_dataframe().to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig")
+    return Response(csv_bytes, media_type="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=data_demo_sintetis.csv"})
+
+
+def _job(job_id: str):
+    _clean_jobs()
+    job = _jobs.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Hasil tidak ditemukan / sudah kedaluwarsa. Jalankan analisis ulang.")
+    return job
+
+
+@app.get("/api/jobs/{job_id}/export/excel")
+def export_excel(job_id: str):
+    data = build_excel(_job(job_id)["tables"])
+    path = os.path.join(tempfile.gettempdir(), f"laporan_EDOM_{job_id}.xlsx")
+    with open(path, "wb") as f:
+        f.write(data)
+    return FileResponse(path, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        filename="laporan_EDOM.xlsx")
+
+
+@app.get("/api/jobs/{job_id}/export/ringkasan")
+def export_ringkasan(job_id: str):
+    return PlainTextResponse(_job(job_id)["ringkasan"],
+                             headers={"Content-Disposition": 'attachment; filename="ringkasan_akhir.txt"'})
+
+
+@app.get("/api/jobs/{job_id}/export/csv/{table}")
+def export_csv(job_id: str, table: str):
+    try:
+        data = build_csv(_job(job_id)["tables"], table)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Tabel '{table}' tidak tersedia.") from None
+    return Response(data, media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{table}.csv"'})
+
+
+_dist = os.environ.get("FRONTEND_DIST", "")
+if _dist and os.path.isdir(_dist):
+    app.mount("/", StaticFiles(directory=_dist, html=True), name="frontend")

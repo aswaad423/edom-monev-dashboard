@@ -1,0 +1,15 @@
+# Render Blueprint — deploy: render.com → New → Blueprint, pilih repo ini.
+# App jalan dari Dockerfile (React build + FastAPI, satu service).
+services:
+  - type: web
+    name: edom-monev-dashboard
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: FRONTEND_ORIGINS
+        value: "*"

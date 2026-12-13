@@ -1,0 +1,4 @@
+# OPSIONAL: hanya untuk clustering topik (Sel 18-20, MPNet + K-Means).
+# Ukuran besar (torch ~2 GB) dan unduhan model ~1 GB saat pertama kali jalan.
+# Tanpa ini, analisis inti tetap jalan dan clustering berstatus "failed" dengan alasan jelas.
+sentence-transformers>=2.2

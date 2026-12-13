@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      PORT: "8000"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-10}"
+      # FRONTEND_ORIGINS: "*"  # batasi di produksi, mis. "https://contoh.domain"
+    # Clustering MPNet TIDAK termasuk image default (torch ~2 GB).
+    # Untuk mengaktifkannya, buat image dari backend/requirements-optional.txt — lihat README.
