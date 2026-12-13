@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { analyzeDemo, analyzeFile, exportUrl, getHealth, sampleCsvUrl } from './api';
-import { Badge, CiChart, DataTable, HBars, Section, fmt, fmtInt } from './components';
+import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
 const TABS = ['Ringkasan', 'Aspek & Dimensi', 'Per MK / Dosen / Kelas', 'Komentar & Temuan', 'Kualitas & Validasi', 'Topik Komentar'];
 
@@ -45,14 +45,45 @@ export default function App() {
     ? 'Data demo sintetis (bukan data mahasiswa asli).'
     : `File: ${data?.filename} · ${data?.generated_at}`;
 
+  // Sorotan & kesimpulan otomatis dari payload (untuk dibaca pimpinan/dosen).
+  const sorotan = data ? buatSorotan(data) : null;
+
+  const interpAlpha = (a) => a == null ? 'tidak dapat dihitung'
+    : a >= 0.9 ? 'sangat tinggi — perlu dicatat kemungkinan efek halo (jawaban seragam)'
+    : a >= 0.8 ? 'baik / tinggi'
+    : a >= 0.7 ? 'memadai'
+    : a >= 0.6 ? 'cukup, perlu perhatian'
+    : 'rendah — instrumen perlu ditinjau';
+
   return (
     <div className="page">
-      <header className="top">
-        <div>
-          <h1>Dashboard EDOM — Monev Pembelajaran</h1>
-          <p className="muted">Analisis evaluasi dosen dari notebook: skor Q1–Q15, predikat, komentar tersensor, keluhan/saran berbasis aturan{'\n'}
-            {health && <span> · API {health.status}{health.clustering_available ? ' · clustering tersedia' : ' · clustering MPNet belum terpasang (opsional)'}</span>}
+      <header className="hero">
+        <div className="hero-inner">
+          <div className="hero-badge">MONITORING &amp; EVALUASI PEMBELAJARAN</div>
+          <h1>Dashboard EDOM Monev Pembelajaran</h1>
+          <p className="hero-sub">
+            Skor Q1–Q15 dengan interval kepercayaan bootstrap, analisis komentar tersensor,
+            serta deteksi keluhan/saran berbasis aturan — untuk bahan monitoring dan tindak lanjut program studi.
           </p>
+          <div className="hero-chips">
+            <span className="chip">Metode: bootstrap cluster mahasiswa</span>
+            <span className="chip">Cronbach's Alpha</span>
+            <span className="chip">Komentar disensor &amp; dipseudonimkan</span>
+            {health && (
+              <span className="chip">
+                API {health.status}
+                {health.clustering_available ? ' · clustering tersedia' : ' · clustering MPNet opsional (nonaktif)'}
+              </span>
+            )}
+          </div>
+          {data && ov && (
+            <div className="hero-stats">
+              <div><b>{fmt(ov.rata_rata)}</b><span>rata-rata skor /5</span></div>
+              <div><b>{fmtInt(ov.n_analisis)}</b><span>isian dianalisis</span></div>
+              <div><b>{fmtInt(ov.n_mahasiswa)}</b><span>mahasiswa unik</span></div>
+              <div><b>{fmtInt(ov.n_mata_kuliah)} MK</b><span>{fmtInt(ov.n_dosen)} dosen</span></div>
+            </div>
+          )}
         </div>
       </header>
 
@@ -97,6 +128,7 @@ export default function App() {
             <a className="btn" href={exportUrl(data.job_id, 'ringkasan')}>Unduh Ringkasan Akhir (.txt)</a>
             <a className="btn" href={exportUrl(data.job_id, 'csv', 'hasil_per_aspek')}>CSV per aspek</a>
             <a className="btn" href={exportUrl(data.job_id, 'csv', 'saran_keluhan_tema')}>CSV tema</a>
+            <button onClick={() => window.print()}>Cetak Laporan</button>
           </div>
 
           <nav className="tabs">
@@ -116,6 +148,20 @@ export default function App() {
                 <KpiBox label="Komentar dipakai" value={fmtInt(data.komentar.dipakai)} sub={`${fmt(data.komentar.persen_berkomentar, 1)}% isian berkomentar`} />
               </div>
 
+              {sorotan && (
+                <Section title="Sorotan utama" note="Ringkasan otomatis dari hasil analisis — bacaan pertama untuk pimpinan dan dosen.">
+                  <div className="sorotan-grid">
+                    {sorotan.map((s, i) => (
+                      <div className={`sorotan-card ${s.tone}`} key={i}>
+                        <div className="sorotan-label">{s.label}</div>
+                        <div className="sorotan-value">{s.value}</div>
+                        <div className="sorotan-sub">{s.sub}</div>
+                      </div>
+                    ))}
+                  </div>
+                </Section>
+              )}
+
               <Section title="Distribusi nilai & predikat" note="Skor resmi = rata-rata Q1–Q15 (Q16 bila ada dianalisis terpisah).">
                 <div className="grid2">
                   <div>
@@ -132,8 +178,7 @@ export default function App() {
                   </div>
                   <div>
                     <h3>Predikat per isian</h3>
-                    <HBars rows={data.distribusi_predikat} getLabel={(r) => r.predikat} getValue={(r) => r.persen}
-                      getSuffix={() => '%'} color="#15803d" />
+                    <DonutPredikat rows={data.distribusi_predikat} />
                     <p className="muted small">Sangat Baik &gt;4,20 · Baik &gt;3,40 · Cukup Baik &gt;2,60 · Kurang Baik &gt;1,80.</p>
                   </div>
                 </div>
@@ -161,6 +206,27 @@ export default function App() {
                   { key: 'rata_rata_skor', label: 'Rata-rata', render: (r) => fmt(r.rata_rata_skor, 3) }]}
                   rows={data.kualitas.sensitivitas} caption="Analisis sensitivitas: dampak membuang isian bermasalah." />
               </Section>
+
+              {sorotan && (
+                <Section title="Kesimpulan & rekomendasi awal"
+                  note="Disusun otomatis dari hasil di atas. Rekomendasi bersifat usulan awal — keputusan tindak lanjut tetap melalui verifikasi program studi. Klik “Cetak Laporan” untuk mencetak ringkasan ini.">
+                  <div className="kesimpulan">
+                    <ol>
+                      {sorotan.kesimpulan.map((k, i) => <li key={i}>{k}</li>)}
+                    </ol>
+                    {data.temuan.rekomendasi?.length > 0 && (
+                      <>
+                        <h3>Usulan tindak lanjut berdasarkan tema</h3>
+                        <ul>
+                          {data.temuan.rekomendasi.slice(0, 3).map((r, i) => (
+                            <li key={i}><b>{r.tema}</b> ({fmtInt(r.jumlah_komentar)} komentar): {r.usulan_awal_tindak_lanjut}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                </Section>
+              )}
             </>
           )}
 
@@ -188,8 +254,15 @@ export default function App() {
                   { key: 'ci_bawah', label: 'CI 95%', render: (r) => `${fmt(r.ci_bawah)} – ${fmt(r.ci_atas)}` },
                   { key: 'predikat', label: 'Predikat', badge: true }]} />
               </Section>
+              <Section title="Profil dimensi (radar)" note="Lima dimensi usulan dari notebook. Skala sumbu 3,0–5,0 — dimensi yang menonjol ke luar berarti rata-rata lebih tinggi.">
+                <RadarDimensi rows={data.dimensi} />
+              </Section>
+              <Section title="Heatmap aspek per mata kuliah"
+                note="Satu baris = satu mata kuliah, satu kolom = aspek Q1–Q15. Sel merah muda menandai aspek-aspek yang perlu ditindaklanjuti pada MK tersebut.">
+                <Heatmap data={data.heatmap} />
+              </Section>
               <Section title="Reliabilitas instrumen">
-                <p>Cronbach's Alpha: <b>{fmt(data.reliabilitas.alpha, 3)}</b> (n lengkap {fmtInt(data.reliabilitas.n_lengkap)}, {data.reliabilitas.n_butir} butir).
+                <p>Cronbach's Alpha: <b>{fmt(data.reliabilitas.alpha, 3)}</b> (n lengkap {fmtInt(data.reliabilitas.n_lengkap)}, {data.reliabilitas.n_butir} butir) — interpretasi: <b>{interpAlpha(data.reliabilitas.alpha)}</b>.
                   Alpha sangat tinggi dapat menandakan jawaban seragam (efek halo), bukan berarti butir mengukur hal berbeda.</p>
                 {data.reliabilitas.q16
                   ? <p>Kepuasan umum {data.reliabilitas.q16.q}: rata-rata {fmt(data.reliabilitas.q16.rata_rata)}, korelasi Spearman dengan skor {fmt(data.reliabilitas.q16.korelasi_spearman_dengan_skor, 3)} (n={fmtInt(data.reliabilitas.q16.n)}).</p>
@@ -204,6 +277,12 @@ export default function App() {
           {tab === 'Per MK / Dosen / Kelas' && (
             <>
               <p className="muted small">Kelompok &lt; {data.config.min_isian} isian ditandai “Indikatif” dan tanpa CI. Urutan bukan peringkat kinerja.</p>
+              <Section title="Perbandingan rata-rata antar mata kuliah (dengan CI 95%)"
+                note="Hanya kelompok dengan data memadai yang memiliki garis CI. Posisi bukan peringkat kinerja — gunakan untuk melihat kelompok yang intervalnya jelas berada di bawah batas Sangat Baik (4,20).">
+                <CiChart rows={data.per_mk.filter((r) => r.rata_rata != null)}
+                  getLabel={(r) => `${r.mata_kuliah} (n=${r.n_isian})`}
+                  getMean={(r) => r.rata_rata} getLo={(r) => r.ci_bawah} getHi={(r) => r.ci_atas} highlight={3} />
+              </Section>
               <Section title="Per mata kuliah">
                 <DataTable rows={data.per_mk} searchKeys={['mata_kuliah']} columns={kelCols('mata_kuliah', 'Mata kuliah')} />
               </Section>
@@ -364,6 +443,44 @@ export default function App() {
       )}
     </div>
   );
+}
+
+/** Kartu sorotan + kalimat kesimpulan, semuanya diturunkan dari payload analisis. */
+function buatSorotan(d) {
+  const ov = d.overview, band = d.aspek_banding;
+  const sb = d.distribusi_predikat.find((x) => x.predikat === 'Sangat Baik');
+  const temaKeluhan = [...(d.temuan.tema || [])].sort((a, b) => (b.komentar_keluhan || 0) - (a.komentar_keluhan || 0))[0];
+  const prioriTinggi = (d.temuan.prioritas_distribusi || []).find((x) => x.prioritas === 'Tinggi')?.jumlah_klausa ?? 0;
+  const tinggi = d.aspek.find((a) => a.pertanyaan === band.tertinggi.q);
+  const rendah = d.aspek.find((a) => a.pertanyaan === band.terendah.q);
+  const dimRen = [...(d.dimensi || [])].sort((a, b) => a.rata_rata - b.rata_rata)[0];
+  const alpha = d.reliabilitas.alpha;
+  const alphaText = alpha == null ? 'tidak dapat dihitung'
+    : alpha >= 0.9 ? 'sangat tinggi (perlu dicatat kemungkinan efek halo)'
+    : alpha >= 0.8 ? 'baik' : alpha >= 0.7 ? 'memadai' : 'perlu perhatian';
+  const cards = [
+    { tone: 'good', label: 'Aspek terkuat', value: `${band.tertinggi.q} · ${fmt(band.tertinggi.rata_rata)}`,
+      sub: tinggi?.teks_pertanyaan || '' },
+    { tone: 'warn', label: 'Aspek perlu perhatian', value: `${band.terendah.q} · ${fmt(band.terendah.rata_rata)}`,
+      sub: rendah?.teks_pertanyaan || '' },
+    { tone: 'good', label: 'Predikat Sangat Baik', value: `${fmt(sb?.persen ?? 0, 1)}% isian`,
+      sub: `rata-rata keseluruhan ${fmt(ov.rata_rata)} (CI ${fmt(ov.ci_bawah)}–${fmt(ov.ci_atas)})` },
+    { tone: 'warn', label: 'Keluhan terbanyak', value: temaKeluhan ? `${temaKeluhan.komentar_keluhan} komentar` : '—',
+      sub: temaKeluhan ? temaKeluhan.tema : 'tidak ada tema keluhan terdeteksi' },
+    { tone: 'bad', label: 'Perlu dibaca manual', value: `${fmtInt(prioriTinggi)} klausa`,
+      sub: `prioritas tinggi · skor rendah ≤3,40: ${fmtInt(d.skor_rendah.jumlah)} isian` },
+    { tone: 'netral', label: "Reliabilitas (Cronbach's Alpha)", value: fmt(alpha, 3),
+      sub: `${alphaText} · n lengkap ${fmtInt(d.reliabilitas.n_lengkap)}` },
+  ];
+  const kesimpulan = [
+    `Secara umum pembelajaran dinilai ${ov.rata_rata > 4.2 ? 'Sangat Baik' : ov.rata_rata > 3.4 ? 'Baik' : 'Cukup'} dengan rata-rata ${fmt(ov.rata_rata)} dari 5 (CI 95% ${fmt(ov.ci_bawah)}–${fmt(ov.ci_atas)}); ${fmt(sb?.persen ?? 0, 1)}% isian berpredikat Sangat Baik dari ${fmtInt(ov.n_analisis)} isian (${fmtInt(ov.n_mahasiswa)} mahasiswa).`,
+    `Aspek terkuat adalah ${band.tertinggi.q} (${fmt(band.tertinggi.rata_rata)}) dan yang paling perlu diperhatikan adalah ${band.terendah.q} (${fmt(band.terendah.rata_rata)}); selisih keduanya ${fmt(band.selisih)} poin dan ${band.jelas ? 'perbedaannya cukup jelas (CI selisih tidak memuat 0)' : 'perbedaannya belum cukup jelas bila dibaca dari CI selisih'}.`,
+    dimRen ? `Dimensi dengan rata-rata terendah adalah ${dimRen.dimensi} (${fmt(dimRen.rata_rata)}), sehingga materi dan media pendukung pada dimensi ini layak menjadi fokus perbaikan pertama.` : '',
+    temaKeluhan ? `Dari komentar mahasiswa, keluhan paling banyak terkelompok pada tema “${temaKeluhan.tema}” (${fmtInt(temaKeluhan.komentar_keluhan)} komentar), dengan total ${fmtInt(prioriTinggi)} klausa prioritas tinggi yang sebaiknya dibaca dan diverifikasi manual oleh program studi.` : '',
+    `Instrumen memiliki reliabilitas Cronbach's Alpha ${fmt(alpha, 3)} (${alphaText}); hasil seluruhnya bersifat deskriptif — kelompok kecil bersifat indikatif, hasil per dosen bukan peringkat kinerja, dan klasifikasi keluhan/saran masih berbasis aturan kata kunci yang menunggu validasi manusia.`,
+  ].filter(Boolean);
+  cards.kesimpulan = kesimpulan;
+  return cards;
 }
 
 function KpiBox({ label, value, sub }) {

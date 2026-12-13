@@ -60,3 +60,54 @@ th { background: #eef4f1; white-space: nowrap; }
 .finding p { margin: 6px 0 2px; }
 .error { color: var(--bad); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; }
 footer { margin-top: 22px; line-height: 1.5; }
+
+/* ---- Hero ---- */
+.hero { background: #0b3b36; color: #eafff8; border-radius: 16px; padding: 26px 28px 20px; margin: 4px 0 6px; box-shadow: 0 10px 24px rgba(11,59,54,.25); }
+.hero-badge { display: inline-block; font-size: .72rem; letter-spacing: .14em; font-weight: 700; background: #f59e0b; color: #422006; border-radius: 999px; padding: 4px 12px; }
+.hero h1 { margin: 12px 0 6px; font-size: 1.7rem; color: #fff; }
+.hero-sub { margin: 0; max-width: 760px; line-height: 1.55; color: #c8e6dd; }
+.hero-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+.chip { border: 1px solid #2b6a60; color: #d9f5ec; border-radius: 999px; padding: 4px 12px; font-size: .8rem; }
+.hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+.hero-stats div { background: #0f4d45; border: 1px solid #2b6a60; border-radius: 12px; padding: 10px 14px; }
+.hero-stats b { display: block; font-size: 1.25rem; color: #fff; }
+.hero-stats span { font-size: .8rem; color: #a8d8ca; }
+
+/* ---- Sorotan & kesimpulan ---- */
+.sorotan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.sorotan-card { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--line); border-left: 6px solid var(--accent); background: #fbfdfc; }
+.sorotan-card.good { border-left-color: #15803d; } .sorotan-card.warn { border-left-color: #d97706; }
+.sorotan-card.bad { border-left-color: var(--bad); } .sorotan-card.netral { border-left-color: #64748b; }
+.sorotan-label { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.sorotan-value { font-size: 1.18rem; font-weight: 700; margin: 5px 0 3px; }
+.sorotan-sub { font-size: .85rem; color: var(--muted); line-height: 1.4; }
+.kesimpulan { background: #f7faf8; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+.kesimpulan ol, .kesimpulan ul { margin: 6px 0; padding-left: 22px; line-height: 1.6; }
+.card h2 { border-left: 5px solid var(--accent); padding-left: 10px; }
+
+/* ---- Donut, radar, heatmap ---- */
+.donut-wrap { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.donut { width: 170px; height: 170px; }
+.donut-big { font-size: 19px; font-weight: 700; fill: var(--ink); }
+.donut-small { font-size: 9.5px; fill: var(--muted); }
+.donut-legend { list-style: none; margin: 0; padding: 0; line-height: 1.9; font-size: .9rem; }
+.radar { width: 100%; max-width: 520px; display: block; margin: 0 auto; }
+.radar-grid { fill: none; stroke: #cfe0d8; }
+.radar-area { fill: rgba(15,118,110,.28); stroke: #0f766e; stroke-width: 2; }
+.radar-dot { fill: #b45309; stroke: #fff; stroke-width: 1.5; }
+.radar-lab { font-size: 10.5px; fill: var(--ink); font-weight: 600; }
+.radar-note { font-size: 9px; fill: var(--muted); }
+table.heatmap td { text-align: center; font-size: .8rem; }
+table.heatmap th { font-size: .8rem; }
+
+/* ---- Tab lengket + tabel zebra ---- */
+.tabs { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; }
+tbody tr:hover { background: #f2f7f4; }
+
+/* ---- Cetak laporan ---- */
+@media print {
+  .upload, .tabs, .actions, footer, .hero-chips { display: none !important; }
+  body { background: #fff; }
+  .hero { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card { break-inside: avoid; }
+}

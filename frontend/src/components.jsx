@@ -118,6 +118,104 @@ export function CiChart({ rows, getLabel, getMean, getLo, getHi, highlight = 3 }
   );
 }
 
+const WARNA_PREDIKAT = {
+  'Sangat Baik': '#15803d', 'Baik': '#0f766e', 'Cukup Baik': '#d97706',
+  'Kurang Baik': '#ea580c', 'Tidak Baik': '#b91c1c',
+};
+
+/** Donut distribusi predikat (SVG, tanpa library). */
+export function DonutPredikat({ rows }) {
+  const r = 52, c = 2 * Math.PI * r;
+  const total = rows.reduce((s, x) => s + (x.jumlah_isian || 0), 0);
+  let offset = 0;
+  const seg = rows.filter((x) => x.jumlah_isian > 0).map((x) => {
+    const frac = total ? x.jumlah_isian / total : 0;
+    const segm = { ...x, frac, dash: frac * c, off: offset };
+    offset += frac * c;
+    return segm;
+  });
+  const sb = rows.find((x) => x.predikat === 'Sangat Baik');
+  return (
+    <div className="donut-wrap">
+      <svg viewBox="0 0 140 140" className="donut" role="img" aria-label="Distribusi predikat">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#e9f0ed" strokeWidth="20" />
+        {seg.map((s, i) => (
+          <circle key={i} cx="70" cy="70" r={r} fill="none" strokeWidth="20"
+            stroke={WARNA_PREDIKAT[s.predikat] || '#94a3b8'}
+            strokeDasharray={`${Math.max(s.dash - 1.5, 0)} ${c - s.dash + 1.5}`}
+            strokeDashoffset={-s.off} transform="rotate(-90 70 70)" />
+        ))}
+        <text x="70" y="66" textAnchor="middle" className="donut-big">{total ? `${fmt(sb?.persen ?? 0, 1)}%` : '—'}</text>
+        <text x="70" y="84" textAnchor="middle" className="donut-small">Sangat Baik</text>
+      </svg>
+      <ul className="donut-legend">
+        {rows.map((x, i) => (
+          <li key={i}><span className="dot" style={{ background: WARNA_PREDIKAT[x.predikat] || '#94a3b8' }} />
+            {x.predikat}: <b>{fmtInt(x.jumlah_isian)}</b> ({fmt(x.persen, 1)}%)</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Radar dimensi (SVG poligon), skala domain ditampilkan agar tidak menyesatkan. */
+export function RadarDimensi({ rows }) {
+  const lo = 3.0, hi = 5.0, cx = 170, cy = 120, R = 82;
+  const n = rows.length;
+  const pt = (i, v) => {
+    const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+    const rad = ((v - lo) / (hi - lo)) * R;
+    return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  };
+  const labelPt = (i) => {
+    const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+    return [cx + (R + 16) * Math.cos(a), cy + (R + 16) * Math.sin(a)];
+  };
+  const poly = rows.map((r, i) => pt(i, Math.max(lo, Math.min(hi, r.rata_rata))).join(',')).join(' ');
+  const grid = [3.5, 4.0, 4.5, 5.0].map((v) =>
+    rows.map((_, i) => pt(i, v).join(',')).join(' '));
+  return (
+    <svg viewBox="0 0 340 240" className="radar" role="img" aria-label="Radar dimensi">
+      {grid.map((g, i) => <polygon key={i} points={g} className="radar-grid" />)}
+      <polygon points={poly} className="radar-area" />
+      {rows.map((r, i) => {
+        const [x, y] = pt(i, Math.max(lo, Math.min(hi, r.rata_rata)));
+        const [lx, ly] = labelPt(i);
+        return (<g key={i}><circle cx={x} cy={y} r="3.5" className="radar-dot" />
+          <text x={lx} y={ly} textAnchor="middle" className="radar-lab">{r.dimensi.split(' ')[0]}… {fmt(r.rata_rata)}</text></g>);
+      })}
+      <text x={cx} y={cy - R - 2} textAnchor="middle" className="radar-note">skala 3,0–5,0</text>
+    </svg>
+  );
+}
+
+/** Heatmap MK x aspek: warna solid per sel (merah muda = rendah, hijau muda = tinggi). */
+export function Heatmap({ data }) {
+  if (!data?.rows?.length) return <p className="muted">Tidak ada mata kuliah dengan isian memadai untuk heatmap.</p>;
+  const warna = (v) => {
+    if (v == null) return '#f1f5f4';
+    const t = Math.max(0, Math.min(1, (v - 3.4) / 1.6));
+    const rC = Math.round(254 - t * 60), gC = Math.round(202 + t * 44), bC = Math.round(202 - t * 42);
+    return `rgb(${rC},${gC},${bC})`;
+  };
+  return (
+    <div className="table-wrap">
+      <table className="heatmap">
+        <thead><tr><th>Mata kuliah</th>{data.q.map((qq) => <th key={qq}>{qq}</th>)}<th>Rata-rata</th></tr></thead>
+        <tbody>
+          {data.rows.map((row) => (
+            <tr key={row.mata_kuliah}><th>{row.mata_kuliah}</th>
+              {row.values.map((v, i) => (
+                <td key={i} style={{ background: warna(v) }} title={`${row.mata_kuliah} — ${data.q[i]}: ${v == null ? '—' : fmt(v)}`}>
+                  {v == null ? '—' : fmt(v)}</td>))}
+              <td><b>{fmt(row.rata_rata)}</b></td></tr>))}
+        </tbody>
+      </table>
+      <p className="muted small">Warna lebih merah = rata-rata aspek lebih rendah (skala 3,4–5,0). Hanya MK dengan ≥ batas isian minimal.</p>
+    </div>
+  );
+}
+
 export function Section({ title, children, note }) {
   return (
     <section className="card">

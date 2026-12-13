@@ -157,6 +157,18 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
 
     # --- payload API ---
     vc_mk = df_a["mata_kuliah"].value_counts() if "mata_kuliah" in df_a else pd.Series(dtype=int)
+    # Heatmap MK x aspek (Sel 9): hanya MK dengan isian >= min_isian, urut rata-rata keseluruhan.
+    heatmap = {"q": q, "rows": []}
+    if "mata_kuliah" in df_a and len(vc_mk):
+        mk_ok = vc_mk[vc_mk >= cfg.min_isian].index
+        if len(mk_ok):
+            hm = df_a[df_a["mata_kuliah"].isin(mk_ok)].groupby("mata_kuliah")[q].mean()
+            hm["_rata"] = hm.mean(axis=1)
+            hm = hm.sort_values("_rata")
+            heatmap["rows"] = [
+                {"mata_kuliah": mk, "rata_rata": _num(r["_rata"]),
+                 "values": [_num(r[c]) for c in q]}
+                for mk, r in hm.iterrows()]
     payload = {
         "job_id": uuid.uuid4().hex,
         "is_demo": is_demo,
@@ -194,6 +206,7 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
         "aspek": to_records(aspek.reset_index()),
         "aspek_banding": banding,
         "dimensi": to_records(dimensi),
+        "heatmap": heatmap,
         "reliabilitas": {
             "alpha": rel["alpha"], "n_lengkap": rel["n_lengkap"], "n_butir": rel["n_butir"],
             "q16": rel["q16"],
