@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { analyzeDemo, analyzeFile, exportUrl, getHealth, sampleCsvUrl } from './api';
 import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
@@ -52,7 +52,7 @@ export default function App() {
       keHalamanHasil();
     } catch (e) {
       setData(null);
-      setError(e.message || 'Gagal menganalisis. Periksa format file (butuh kolom NIM/Nama/MK/Dosen/Q1..Q15/Komentar).');
+      setError(e.message || 'Analisisnya belum berhasil. Pastikan berkasnya berisi kolom NIM, Nama, MK, Dosen, Q1–Q15, dan Komentar & Saran, lalu coba lagi.');
     } finally { setLoading(false); }
   }
 
@@ -66,10 +66,10 @@ export default function App() {
 
   const interpAlpha = (a) => a == null ? 'tidak dapat dihitung'
     : a >= 0.9 ? 'sangat tinggi — perlu dicatat kemungkinan efek halo (jawaban seragam)'
-    : a >= 0.8 ? 'baik / tinggi'
+    : a >= 0.8 ? 'baik'
     : a >= 0.7 ? 'memadai'
-    : a >= 0.6 ? 'cukup, perlu perhatian'
-    : 'rendah — instrumen perlu ditinjau';
+    : a >= 0.6 ? 'cukup — sebaiknya dicermati'
+    : 'rendah, instrumennya perlu ditinjau lebih lanjut';
 
   return (
     <div className="page">
@@ -78,20 +78,19 @@ export default function App() {
           <div className="hero-badge">MONITORING &amp; EVALUASI PEMBELAJARAN</div>
           <h1>Dashboard EDOM Monev Pembelajaran</h1>
           <p className="hero-sub">
-            Dasbor ini menyajikan hasil evaluasi dosen dalam pembelajaran (EDOM) berdasarkan
-            monitoring dan evaluasi pembelajaran (Monev): skor butir Q1–Q15 disertai interval
-            kepercayaan bootstrap, predikat per mata kuliah/dosen/kelas, serta analisis komentar
-            mahasiswa yang telah disensor — dilengkapi sorotan utama dan usulan tindak lanjut
-            sebagai bahan pertimbangan program studi.
+            Halaman ini merangkum jawaban mahasiswa pada evaluasi pembelajaran (EDOM/Monev).
+            Selain angka rata-rata tiap aspek, Anda juga bisa melihat seberapa besar ketidakpastian
+            angkanya, komentar-komentar yang masuk, dan bagian mana yang sebaiknya dibaca lebih dulu
+            oleh program studi. Nama dan NIM responden tidak pernah ditampilkan di sini.
           </p>
           <div className="hero-chips">
-            <span className="chip">Metode: bootstrap cluster mahasiswa</span>
+            <span className="chip">Kisaran wajar dihitung per mahasiswa</span>
             <span className="chip">Cronbach's Alpha</span>
-            <span className="chip">Komentar disensor &amp; dipseudonimkan</span>
+            <span className="chip">Komentar sudah disensor</span>
             {health && (
               <span className="chip">
                 API {health.status}
-                {health.clustering_available ? ' · clustering tersedia' : ' · clustering MPNet opsional (nonaktif)'}
+                {health.clustering_available ? ' · clustering tersedia' : ' · pengelompokan topik: opsional, sedang nonaktif'}
               </span>
             )}
           </div>
@@ -111,10 +110,9 @@ export default function App() {
       {data && (
         <div className="hasil-terakhir">
           <p>
-            <b>Hasil analisis terakhir Anda masih tersimpan di halaman ini</b>{' '}
-            ({fmtInt(data.overview.n_analisis)} isian · rata-rata {fmt(data.overview.rata_rata)}).
-            Tombol di samping hanya <b>membuka kembali</b> hasil tersebut — tidak menganalisis ulang
-            dan tidak mengunggah berkas apa pun.
+            Hasil analisis terakhir Anda masih ada di halaman ini ({fmtInt(data.overview.n_analisis)} isian ·
+            rata-rata {fmt(data.overview.rata_rata)}). Tombol di samping hanya membukanya lagi —
+            tidak ada berkas yang diunggah ulang dan tidak ada perhitungan baru.
           </p>
           <button className="primary" onClick={keHalamanHasil}>Lihat Hasil Analisis Terakhir →</button>
         </div>
@@ -122,16 +120,16 @@ export default function App() {
 
       <h2 className="mulai-judul">Pilih Cara Memulai</h2>
       <p className="muted mulai-intro">
-        Baru pertama kali membuka? Mulailah dari kartu <b>kuning (nomor 2)</b> — tidak perlu menyiapkan
-        berkas apa pun. Ketiga kartu ini satu-satunya pintu masuk; setiap kartu sudah menjelaskan
-        kapan sebaiknya dipakai.
+        Kalau ini kunjungan pertama Anda, mulailah dari kartu kuning di tengah — isinya data contoh,
+        jadi Anda bisa berkeliling dulu tanpa menyiapkan berkas. Tiga kartu di bawah ini saja yang
+        perlu diperhatikan; masing-masing sudah tertulis untuk situasi yang mana.
       </p>
       <div className="pilihan-grid" aria-label="Cara memulai">
         <article className="pilihan pilihan-teal">
           <span className="pilihan-nomor">1</span>
           <h3>Unggah File Anda</h3>
-          <p><b>Untuk data asli.</b> Pakai bila Anda sudah memiliki berkas hasil ekspor Monev
-            (.csv/.xlsx). Berkas dikirim ke server untuk dianalisis, lalu halaman hasil terbuka sendiri.</p>
+          <p>Punya berkas hasil isian mahasiswa? Pakai kartu ini. Berkasnya dikirim ke server,
+            dihitung, dan hasilnya langsung membuka di halaman berikutnya.</p>
           <label className="btn btn-pilih">
             <input ref={fileRef} type="file" className="sr-only" accept=".csv,.xlsx,.xls"
               onChange={(e) => setFile(e.target.files?.[0] || null)} />
@@ -142,64 +140,65 @@ export default function App() {
             onClick={() => run(() => analyzeFile(file, opts))}>
             {loading ? 'Menganalisis…' : 'Analisis File'}
           </button>
-          <span className="pilihan-hint">Tombol ini aktif setelah berkas dipilih di atas.</span>
+          <span className="pilihan-hint">Tombolnya baru menyala setelah berkas dipilih.</span>
         </article>
 
         <article className="pilihan pilihan-amber">
           {!data && <span className="badge-mulai">UNTUK PEMULA — MULAI DARI SINI</span>}
           <span className="pilihan-nomor">2</span>
           <h3>Coba Data Demo</h3>
-          <p><b>Tanpa berkas apa pun.</b> Server langsung menganalisis data <b>contoh buatan</b> —
-            semua angka ditandai “demo” dan bukan data mahasiswa asli. Cocok untuk latihan
-            dan presentasi pertama.</p>
+          <p>Tidak punya berkas? Tidak masalah. Server akan menganalisis data contoh yang sengaja
+            dibuat untuk latihan, lengkap dengan komentar palsunya. Semuanya bertuliskan “demo”,
+            jadi tidak akan tertukar dengan data sungguhan.</p>
           <button className="btn-aksi btn-demo" disabled={loading}
             onClick={() => run(() => analyzeDemo(opts))}>Muat Data Demo</button>
-          <span className="pilihan-hint">Klik ini, halaman hasil langsung terbuka.</span>
+          <span className="pilihan-hint">Sekali klik, Anda langsung dibawa ke halaman contoh hasilnya.</span>
         </article>
 
         <article className="pilihan pilihan-biru">
           <span className="pilihan-nomor">3</span>
           <h3>Pelajari Formatnya Dulu</h3>
-          <p><b>Hanya mengunduh contoh.</b> Berkas contohnya turun ke komputer Anda untuk dilihat
-            kolom-kolomnya. Tidak ada analisis yang berjalan dan tidak ada data yang dikirim.</p>
+          <p>Tombol ini hanya mengunduh satu berkas contoh ke komputer Anda untuk dilihat kolom-kolomnya.
+            Tidak ada yang dianalisis dan tidak ada data yang dikirim ke mana pun.</p>
           <a className="btn btn-aksi btn-aksi-netral" href={sampleCsvUrl}>Unduh CSV Demo</a>
-          <span className="pilihan-hint">Setelah terbuka, unggah berkas itu kembali lewat kartu nomor 1 sebagai latihan.</span>
+          <span className="pilihan-hint">Sudah terbuka? Coba unggah balik lewat kartu nomor 1 buat latihan.</span>
         </article>
       </div>
 
       <section className="card upload">
-        <h2>Pengaturan Analisis <span className="opsional">(opsional — nilai bawaan sudah tepat)</span></h2>
+        <h2>Pengaturan Analisis <span className="opsional">— boleh dibiarkan, tidak wajib diubah</span></h2>
         <p className="muted small intro-text">
-          Keempat pengaturan di bawah ini <b>tidak wajib diubah</b> — untuk pemakaian pertama, biarkan apa adanya
-          lalu kembali ke kartu nomor 1 atau 2 di atas. Berkas yang diterima: kolom <b>NIM, Nama, MK, Dosen,
-          Q1–Q15, Komentar &amp; Saran</b> (.csv/.xlsx, maks {health?.max_upload_mb ?? 10} MB). Demi privasi,
-          NIM/nama tidak pernah ditampilkan: diganti pseudonim (R001…) dan komentar disensor ([NIM]/[NAMA]/[DOSEN]).
+          Empat pengaturan ini hanya memengaruhi cara angka dihitung. Untuk percobaan pertama, biarkan
+          semuanya seperti sedia kala, lalu langsung jalankan dari kartu di atas. Berkas yang diterima berisi
+          kolom NIM, Nama, MK, Dosen, Q1–Q15, dan Komentar &amp; Saran (.csv/.xlsx, paling besar
+          {health?.max_upload_mb ?? 10} MB). Nama dan NIM responden selalu disamarkan (misalnya R001),
+          dan komentar yang menyebut nama atau nomor ikut disensor.
         </p>
         <div className="opts opts-grid">
           <label>Min. isian kelompok <input type="number" min="1" value={opts.min_isian}
             onChange={(e) => setOpts({ ...opts, min_isian: Number(e.target.value) })} />
-            <span className="hint">Kelompok berisi responden lebih sedikit dari angka ini ditandai “Indikatif” (belum cukup untuk disimpulkan).</span></label>
+            <span className="hint">Mata kuliah atau dosen yang isian mahasiswanya kurang dari angka ini akan ditandai “indikatif” — angkanya tetap ditampilkan, tetapi jangan dijadikan dasar keputusan dulu.</span></label>
           <label>Bootstrap <select value={opts.n_boot} onChange={(e) => setOpts({ ...opts, n_boot: Number(e.target.value) })}>
             <option value={500}>500 (cepat)</option><option value={1000}>1000</option><option value={2000}>2000 (seperti notebook)</option>
           </select>
-            <span className="hint">Dipakai menghitung kisaran wajar (CI 95%) dari rata-rata — makin besar makin teliti, makin lambat.</span></label>
+            <span className="hint">Besarnya ulangan hitung untuk kisaran wajar rata-rata (CI 95%). Angka kecil selesai lebih cepat, angka besar hasilnya lebih stabil.</span></label>
           <label><input type="checkbox" checked={opts.hapus_isian_ganda}
             onChange={(e) => setOpts({ ...opts, hapus_isian_ganda: e.target.checked })} /> Tangani isian ganda (pakai terakhir)
-            <span className="hint">Bila mahasiswa yang sama mengisi MK+dosen yang sama dua kali, hanya isian terakhir yang dipakai.</span></label>
+            <span className="hint">Kalau mahasiswa yang sama ternyata mengisi mata kuliah dan dosen yang sama dua kali, cukup isian terakhirnya saja yang dihitung.</span></label>
           <label><input type="checkbox" checked={opts.enable_clustering}
             onChange={(e) => setOpts({ ...opts, enable_clustering: e.target.checked })} /> Clustering MPNet+K-Means (berat, butuh install opsional)
-            <span className="hint">Mengelompokkan komentar ke tema topik. Boleh dibiarkan mati — analisis skor & komentar tetap jalan penuh.</span></label>
+            <span className="hint">Mengelompokkan komentar yang mirip-mirip ke dalam tema. Fitur ini berat, jadi aman dibiarkan mati — skor dan pembacaan komentar tetap berjalan.</span></label>
         </div>
-        <p className="muted small">Selesai mengatur? Kembali ke kartu nomor 1 atau 2 di atas untuk menjalankan analisis.</p>
+        <p className="muted small">Sudah selesai? Naik kembali ke kartu nomor 1 atau 2 untuk menjalankannya.</p>
         {opts.enable_clustering && !health?.clustering_available && (
-          <p className="warn">Peringatan: sentence-transformers tidak terpasang di server, clustering akan berstatus gagal (analisis inti tetap jalan). Lihat README: requirements-optional.txt.</p>
+          <p className="warn">Pengelompokan topik belum bisa jalan di server ini karena pustaka tambahannya belum terpasang. Analisis skor dan komentar tidak terpengaruh — abaikan saja peringatan ini.</p>
         )}
         {error && <p className="error">{error}</p>}
       </section>
 
       <section className="card tone-soft panduan">
         <h2>Panduan untuk Pembaca Baru</h2>
-        <p className="muted small">Klik judul di bawah ini untuk membuka penjelasannya. Semua istilah dijelaskan dengan bahasa sehari-hari.</p>
+        <p className="muted small">Bagian ini sengaja ditulis tanpa istilah berat. Klik judulnya untuk membuka penjelasan yang Anda butuhkan.</p>
 
         <details open>
           <summary>Bingung memilih tombol? Perbandingan keempat tombol utama</summary>
@@ -209,23 +208,23 @@ export default function App() {
               <tbody>
                 <tr>
                   <td><b>Analisis File</b><br /><span className="muted small">(di kartu nomor 1)</span></td>
-                  <td>Berkas yang Anda pilih dikirim ke server lalu <b>dianalisis</b>; halaman hasil terbuka. Tombol ini baru aktif setelah berkas dipilih.</td>
-                  <td>Anda sudah punya berkas Monev asli dan ingin hasilnya.</td>
+                  <td>Berkas pilihan Anda dikirim ke server, dihitung, lalu halaman hasilnya terbuka. Selama belum ada berkas yang dipilih, tombol ini masih nonaktif — jadi jangan heran kalau diklik tidak terjadi apa-apa.</td>
+                  <td>Anda sudah memegang berkas Monev yang asli dan ingin membaca hasilnya.</td>
                 </tr>
                 <tr>
                   <td><b>Muat Data Demo</b><br /><span className="muted small">(di kartu nomor 2)</span></td>
-                  <td>Server menganalisis <b>data contoh buatan</b> — tidak ada berkas dari Anda yang dikirim. Halaman hasil langsung terbuka, semua angka berlabel “demo”.</td>
-                  <td>Pertama kali membuka, latihan, atau presentasi awal.</td>
+                  <td>Tidak ada berkas dari Anda yang dikirim. Server menjalankan analisisnya sendiri pada data contoh, jadi Anda bisa melihat seluruh halaman hasil tanpa menyiapkan apa pun. Di setiap sudut tertulis “demo” supaya tidak tertukar dengan data sungguhan.</td>
+                  <td>Kunjungan pertama, latihan sebelum memakai data asli, atau menyiapkan bahan presentasi.</td>
                 </tr>
                 <tr>
                   <td><b>Unduh CSV Demo</b><br /><span className="muted small">(di kartu nomor 3)</span></td>
-                  <td><b>Hanya mengunduh</b> satu berkas contoh ke komputer Anda. Tidak ada analisis dan tidak ada data yang dikirim.</td>
-                  <td>Ingin melihat bentuk kolom yang dibutuhkan sebelum menyiapkan berkas asli.</td>
+                  <td>Sekadar mengunduh satu berkas contoh ke komputer Anda. Tidak ada perhitungan yang berjalan.</td>
+                  <td>Saat Anda ingin memastikan berkas Anda nanti bentuknya seperti apa.</td>
                 </tr>
                 <tr>
                   <td><b>Lihat Hasil Analisis Terakhir</b><br /><span className="muted small">(pita di atas kartu, bila ada)</span></td>
-                  <td><b>Membuka kembali</b> hasil yang sudah ada di halaman ini. Tidak menganalisis ulang dan tidak mengunggah apa pun — hanya berpindah halaman.</td>
-                  <td>Anda sudah pernah menganalisis (berkas asli atau demo), sempat kembali ke halaman ini, lalu ingin melihat hasilnya lagi.</td>
+                  <td>Tidak menghitung ulang dan tidak mengunggah apa pun. Tombol ini hanya memindahkan Anda kembali ke halaman hasil yang tadi sudah dibuat pada sesi membuka halaman ini.</td>
+                  <td>Anda sudah pernah menjalankan analisis, sempat kembali ke sini, lalu ingin melihat hasilnya lagi.</td>
                 </tr>
               </tbody>
             </table>
@@ -235,15 +234,15 @@ export default function App() {
         <details>
           <summary>Cara menggunakan dasbor ini (3 langkah)</summary>
           <ol>
-            <li><b>Pilih cara memulai</b> pada tiga kartu di atas: unggah file Anda, atau coba Data Demo terlebih dahulu.</li>
-            <li><b>Klik “Analisis File”</b> (atau “Muat Data Demo”). Tunggu sebentar — prosesnya menghitung skor, predikat, dan membaca komentar.</li>
-            <li><b>Halaman hasil akan terbuka sendiri.</b> Mulailah dari tab <b>Ringkasan</b>: baca kartu <i>Sorotan Utama</i>, lalu <i>Kesimpulan &amp; Rekomendasi</i>. Tab lain merinci per aspek, per mata kuliah/dosen/kelas, dan komentar. Untuk kembali ke halaman unggah, gunakan tombol <b>“← Kembali ke Unggahan”</b> di halaman hasil.</li>
+            <li>Pilih satu dari tiga kartu di atas. Sudah punya berkas? Pakai kartu nomor 1. Belum punya atau ingin menengok dulu? Kartu nomor 2 paling aman.</li>
+            <li>Jalankan analisisnya dari tombol pada kartu yang dipilih, lalu tunggu sebentar. Di baliknya dasbor membaca semua jawaban, menghitung skor dan predikatnya, lalu menandai komentar yang berbunyi keluhan atau saran.</li>
+            <li>Begitu selesai, halaman hasil terbuka sendiri. Mulailah dari tab Ringkasan — Sorotan Utamanya merangkum hal-hal yang paling penting, disusul Kesimpulan &amp; Rekomendasi. Tab lain masuk lebih dalam: per aspek, per mata kuliah/dosen/kelas, sampai komentar per komentar. Kalau ingin kembali mengunggah berkas lain, tombol “← Kembali ke Unggahan” ada di bagian atas halaman hasil.</li>
           </ol>
         </details>
 
         <details>
           <summary>Kolom apa saja yang dibutuhkan? (dengan contoh)</summary>
-          <p>Berkas (.csv/.xlsx) cukup berisi kolom-kolom berikut — urutannya bebas:</p>
+          <p>Berikut kolom-kolom yang dicari dasbor. Urutan kolomnya tidak masalah, dan nama kolom Q boleh huruf kecil (q1, q2, …).</p>
           <div className="table-wrap">
             <table>
               <thead><tr><th>NIM</th><th>Nama</th><th>MK</th><th>Dosen</th><th>Q1 s.d. Q15</th><th>Komentar &amp; Saran</th></tr></thead>
@@ -253,29 +252,29 @@ export default function App() {
               </tr></tbody>
             </table>
           </div>
-          <p className="muted small">Kolom “Rata-rata” dan “Predikat” dari formulir boleh ikut atau tidak — dasbor menghitungnya ulang sendiri. Kolom Q16 dan Semester bersifat opsional.</p>
+          <p className="muted small">Kolom Rata-rata dan Predikat dari formulir asalnya boleh disertakan atau tidak — keduanya dihitung ulang dari jawaban Q1–Q15, jadi hasilnya selalu konsisten. Q16 (kepuasan umum) dan Semester juga boleh tidak ada; bagiannya hanya dilewati.</p>
         </details>
 
         <details>
           <summary>Istilah-istilah, dijelaskan sederhana</summary>
           <dl className="glosarium">
             <dt>Rata-rata skor &amp; Predikat</dt>
-            <dd>Setiap mahasiswa menjawab 15 butir (Q1–Q15) dengan nilai 1–5. Rata-rata kelima belas nilai itu adalah skornya: di atas 4,20 disebut <b>Sangat Baik</b>, di atas 3,40 <b>Baik</b>, dan seterusnya.</dd>
+            <dd>Mahasiswa menjawab lima belas pertanyaan dengan nilai 1 sampai 5. Rata-rata kelima belas nilai itu menjadi skor mahasiswa tersebut: di atas 4,20 tergolong Sangat Baik, di atas 3,40 Baik, lalu Cukup Baik, Kurang Baik, dan Tidak Baik.</dd>
             <dt>CI 95% (kisaran wajar)</dt>
-            <dd>Taksiran batas bawah–atas dari rata-rata. Bila dua kelompok kisarannya jauh terpisah, perbedaannya cenderung nyata; bila tumpang tindih, jangan buru-buru menyimpulkan ada perbedaan.</dd>
+            <dd>Bayangkan rata-rata sebenarnya berada di suatu tempat dalam rentang ini. Kalau rentang dua kelompok sama sekali tidak bersentuhan, perbedaannya cenderung nyata. Kalau masih saling tumpang tindih, lebih aman dianggap belum berbeda.</dd>
             <dt>Cronbach's Alpha</dt>
-            <dd>Ukuran apakah 15 butir pertanyaan bergerak bersama secara konsisten. Nilai mendekati 1 berarti sangat konsisten — tetapi nilai yang sangat tinggi juga bisa berarti jawaban terlalu seragam (efek halo).</dd>
+            <dd>Alpha menunjukkan apakah kelima belas butir cenderung bergerak sejalan — responden yang memberi nilai tinggi pada satu butir umumnya juga tinggi pada butir lain. Nilai yang sangat tinggi terdengar bagus, tetapi bisa juga berarti jawaban terlalu seragam sehingga butir-butirnya tidak lagi membedakan apa pun.</dd>
             <dt>Indikatif (n &lt; batas)</dt>
-            <dd>Kelompok dengan isian sedikit (bawaan: kurang dari 5). Angkanya ditampilkan apa adanya, tetapi jangan dijadikan dasar kesimpulan yang kuat.</dd>
+            <dd>Tanda untuk kelompok yang isian mahasiswanya sedikit (bawaannya kurang dari lima). Datanya tetap ditampilkan supaya tidak ada yang disembunyikan, tetapi angka sekecil itu mudah berubah hanya karena satu-dua orang — jadi perlakukan sebagai petunjuk awal, bukan kesimpulan.</dd>
             <dt>Keluhan / Saran &amp; Prioritas Tinggi</dt>
-            <dd>Sistem membaca komentar kata per kata dan menandai bagian yang berbunyi keluhan atau saran. <b>Prioritas Tinggi</b> berarti keluhan itu muncul pada isian yang nilainya rendah atau berulang di mata kuliah yang sama — bagian inilah yang paling layak dibaca manual oleh program studi.</dd>
+            <dd>Sistem menandai potongan komentar yang berbunyi mengeluh atau memberi saran, lalu mengelompokkannya ke tema (misalnya jadwal, tugas, atau penyampaian materi). Label Prioritas Tinggi diberikan bila keluhan itu datang dari isian yang skornya rendah, atau muncul berulang pada mata kuliah yang sama. Potongan seperti inilah yang sebaiknya dibaca manusia sebelum ditindaklanjuti.</dd>
             <dt>Komentar tersensor</dt>
-            <dd>Nama, NIM, email, dan nomor telepon yang tidak sengaja tertulis di komentar diganti tanda kurung seperti [NAMA] atau [DOSEN], supaya identitas tidak tersebar.</dd>
+            <dd>Komentar mahasiswa kadang tidak sengaja menyebut nama sendiri, NIM, alamat email, atau nomor telepon. Bagian-bagian itu diganti tanda seperti [NAMA] atau [NOMOR] sebelum komentar ditampilkan atau dianalisis, supaya identitas orang tidak ikut tersebar.</dd>
           </dl>
         </details>
       </section>
 
-      {!data && !loading && <p className="muted">Unggah file atau klik “Muat Data Demo” untuk melihat dashboard.</p>}
+      {!data && !loading && <p className="muted">Belum ada hasil yang ditampilkan. Pilih salah satu kartu di atas untuk memulai — kartu nomor 2 bisa langsung diklik tanpa berkas apa pun.</p>}
       </>
       )}
 
@@ -285,7 +284,7 @@ export default function App() {
             <button className="btn-back" onClick={kembaliKeUnggahan}>← Kembali ke Unggahan</button>
             <div>
               <h2 className="judul-hasil">Hasil Analisis Keseluruhan</h2>
-              <p className="muted small" style={{ margin: 0 }}>{proyekNote} · Hasil tersimpan sementara di server untuk unduhan (kedaluwarsa ±1 jam).</p>
+              <p className="muted small" style={{ margin: 0 }}>{proyekNote} Tekan tombol unduh di bawah ini sebelum sekitar satu jam berlalu — setelah itu hasil ini kedaluwarsa dan Anda perlu menjalankan analisisnya lagi.</p>
             </div>
           </div>
           <div className="actions">
@@ -314,7 +313,7 @@ export default function App() {
               </div>
 
               {sorotan && (
-                <Section tone="soft" title="Sorotan utama" note="Ringkasan otomatis dari hasil analisis — bacaan pertama untuk pimpinan dan dosen.">
+                <Section tone="soft" title="Sorotan utama" note="Hal-hal yang paling menonjol dari data Anda, dirangkum otomatis. Enam kartu ini biasanya cukup untuk mendapat gambaran besar sebelum masuk ke rincian.">
                   <div className="sorotan-grid">
                     {sorotan.map((s, i) => (
                       <div className={`sorotan-card clickable ${s.tone}`} key={i} role="button" tabIndex={0}
@@ -331,7 +330,7 @@ export default function App() {
                 </Section>
               )}
 
-              <Section title="Distribusi nilai & predikat" note="Skor resmi = rata-rata Q1–Q15 (Q16 bila ada dianalisis terpisah).">
+              <Section title="Distribusi nilai & predikat" note="Skor resmi adalah rata-rata jawaban Q1–Q15. Q16 tentang kepuasan umum, bila ada di berkas Anda, dihitung tersendiri dan tidak mengubah skor resmi.">
                 <div className="grid2">
                   <div>
                     <h3>Seluruh jawaban</h3>
@@ -353,7 +352,7 @@ export default function App() {
                 </div>
               </Section>
 
-              <Section title="Aspek terendah vs tertinggi" note="Perbedaan hanya dibaca bila CI 95% selisih tidak memuat 0.">
+              <Section title="Aspek terendah vs tertinggi" note="Perbedaan antara aspek tertinggi dan terendah hanya dianggap meyakinkan bila kisaran wajar selisihnya tidak melewati nol.">
                 <p>
                   Tertinggi <b>{data.aspek_banding.tertinggi.q}</b> ({fmt(data.aspek_banding.tertinggi.rata_rata)}) vs terendah{' '}
                   <b>{data.aspek_banding.terendah.q}</b> ({fmt(data.aspek_banding.terendah.rata_rata)}): selisih{' '}
@@ -378,7 +377,7 @@ export default function App() {
 
               {sorotan && (
                 <Section tone="warm" title="Kesimpulan & rekomendasi awal"
-                  note="Disusun otomatis dari hasil di atas. Rekomendasi bersifat usulan awal — keputusan tindak lanjut tetap melalui verifikasi program studi. Klik “Cetak Laporan” untuk mencetak ringkasan ini.">
+                  note="Kalimat-kalimat di bawah ini disusun dari angka-angka di halaman ini — silakan periksa kembali ke tabel-tabel sebelum menjadikannya dasar keputusan. Usulan tindak lanjutnya masih level awal dan perlu diverifikasi program studi.">
                   <div className="kesimpulan">
                     <ol>
                       {sorotan.kesimpulan.map((k, i) => <li key={i}>{k}</li>)}
@@ -401,7 +400,7 @@ export default function App() {
 
           {tab === 'Aspek & Dimensi' && (
             <>
-              <Section title="Rata-rata per aspek (Q1–Q15)" note="Teks butir mengikuti formulir resmi di notebook.">
+              <Section title="Rata-rata per aspek (Q1–Q15)" note="Redaksi tiap butir mengikuti bunyi pertanyaan pada formulir evaluasi aslinya.">
                 <CiChart rows={data.aspek} getLabel={(r) => `${r.pertanyaan}. ${r.teks_pertanyaan}`}
                   getMean={(r) => r.rata_rata} getLo={(r) => r.ci_bawah} getHi={(r) => r.ci_atas} />
               </Section>
@@ -416,18 +415,18 @@ export default function App() {
                   { key: 'predikat', label: 'Predikat', badge: true },
                   { key: 'peringkat_aspek', label: 'Peringkat' }]} />
               </Section>
-              <Section title="Per dimensi (pengelompokan usulan)" note="Pengelompokan butir mengikuti DIMENSI di notebook; sesuaikan dengan instrumen resmi bila berbeda.">
+              <Section title="Per dimensi (pengelompokan usulan)" note="Kelima dimensi ini adalah pengelompokan awal dari notebook analisis. Bila program studi memakai pengelompokan yang berbeda, angka per butirnya tetap bisa dibaca satu per satu di tabel di atasnya.">
                 <DataTable rows={data.dimensi} columns={[
                   { key: 'dimensi', label: 'Dimensi' }, { key: 'butir', label: 'Butir' },
                   { key: 'rata_rata', label: 'Rata-rata', render: (r) => fmt(r.rata_rata) },
                   { key: 'ci_bawah', label: 'CI 95%', render: (r) => `${fmt(r.ci_bawah)} – ${fmt(r.ci_atas)}` },
                   { key: 'predikat', label: 'Predikat', badge: true }]} />
               </Section>
-              <Section tone="warm" title="Profil dimensi (radar)" note="Lima dimensi usulan dari notebook. Skala sumbu 3,0–5,0 — dimensi yang menonjol ke luar berarti rata-rata lebih tinggi.">
+              <Section tone="warm" title="Profil dimensi (radar)" note="Semakin bentuknya melebar ke luar, semakin tinggi rata-rata dimensi tersebut. Perhatikan sumbunya: skala gambar ini mulai dari 3,0, bukan dari 0.">
                 <RadarDimensi rows={data.dimensi} />
               </Section>
               <Section tone="soft" title="Heatmap aspek per mata kuliah"
-                note="Satu baris = satu mata kuliah, satu kolom = aspek Q1–Q15. Sel merah muda menandai aspek-aspek yang perlu ditindaklanjuti pada MK tersebut.">
+                note="Baris adalah mata kuliah, kolomnya aspek Q1–Q15. Sel yang memerah adalah titik yang paling layak ditanyakan pertama kali pada mata kuliah bersangkutan.">
                 <Heatmap data={data.heatmap} />
               </Section>
               <Section title="Reliabilitas instrumen">
@@ -435,7 +434,7 @@ export default function App() {
                   Alpha sangat tinggi dapat menandakan jawaban seragam (efek halo), bukan berarti butir mengukur hal berbeda.</p>
                 {data.reliabilitas.q16
                   ? <p>Kepuasan umum {data.reliabilitas.q16.q}: rata-rata {fmt(data.reliabilitas.q16.rata_rata)}, korelasi Spearman dengan skor {fmt(data.reliabilitas.q16.korelasi_spearman_dengan_skor, 3)} (n={fmtInt(data.reliabilitas.q16.n)}).</p>
-                  : <p className="muted">Q16 tidak ada di dataset — dilewati, sama seperti notebook.</p>}
+                  : <p className="muted">Berkas ini tidak memuat Q16, jadi bagian kepuasan umum dilewati — skor resminya tetap rata-rata Q1–Q15.</p>}
                 <DataTable rows={data.reliabilitas.korelasi_butir_total} columns={[
                   { key: 'pertanyaan', label: 'Butir' },
                   { key: 'korelasi_butir_total', label: 'Korelasi butir-total', render: (r) => fmt(r.korelasi_butir_total, 3) }]} />
@@ -445,9 +444,9 @@ export default function App() {
 
           {tab === 'Per MK / Dosen / Kelas' && (
             <>
-              <p className="muted small">Kelompok &lt; {data.config.min_isian} isian ditandai “Indikatif” dan tanpa CI. Urutan bukan peringkat kinerja.</p>
+              <p className="muted small">Kelompok yang isian mahasiswanya kurang dari {data.config.min_isian} orang selalu ditandai “Indikatif” dan tidak diberi kisaran wajar, karena angkanya terlalu mudah berubah. Urutan baris di sini bukan peringkat siapa lebih baik.</p>
               <Section title="Perbandingan rata-rata antar mata kuliah (dengan CI 95%)"
-                note="Hanya kelompok dengan data memadai yang memiliki garis CI. Posisi bukan peringkat kinerja — gunakan untuk melihat kelompok yang intervalnya jelas berada di bawah batas Sangat Baik (4,20).">
+                note="Kelompok yang datanya cukup saja yang digambarkan lengkap dengan garis kisaran wajarnya. Pakai grafik ini untuk melihat mata kuliah mana yang kisarannya sudah jelas berada di bawah garis Sangat Baik (4,20) — bukan untuk mengurutkan siapa paling baik atau paling buruk.">
                 <CiChart rows={data.per_mk.filter((r) => r.rata_rata != null)}
                   getLabel={(r) => `${r.mata_kuliah} (n=${r.n_isian})`}
                   getMean={(r) => r.rata_rata} getLo={(r) => r.ci_bawah} getHi={(r) => r.ci_atas} highlight={3} />
@@ -478,10 +477,10 @@ export default function App() {
                 <KpiBox label="Memuat saran" value={fmtInt(data.temuan.komentar_saran)} sub={`${fmt(data.temuan.persen_saran, 1)}%`} />
                 <KpiBox label="Temuan spesifik" value={fmtInt(data.temuan.temuan_spesifik)} sub={`pertahankan: ${fmtInt(data.temuan.pertahankan)}`} />
               </div>
-              <Section title="Tema keluhan & saran" note="Deteksi berbasis aturan kata/frasa (bukan sentimen). Satu komentar dapat memuat keluhan + saran.">
+              <Section title="Tema keluhan & saran" note="Penandaannya memakai aturan kata dan frasa, bukan penilaian perasaan otomatis. Satu komentar bisa sekaligus berisi keluhan dan saran, jadi jumlah keduanya tidak harus sama dengan jumlah komentar.">
                 {data.temuan.tema.length > 0 ? (
                   <TemaChart rows={data.temuan.tema} />
-                ) : <p className="muted">Tidak ada temuan terdeteksi.</p>}
+                ) : <p className="muted">Tidak ada komentar yang tertandai sebagai keluhan atau saran.</p>}
                 <DataTable rows={data.temuan.tema} columns={[
                   { key: 'tema', label: 'Tema' }, { key: 'jumlah_komentar', label: 'Komentar' },
                   { key: 'komentar_keluhan', label: 'Keluhan' }, { key: 'komentar_saran', label: 'Saran' },
@@ -489,7 +488,7 @@ export default function App() {
                   { key: 'rata_skor_isian', label: 'Rata skor isian', render: (r) => fmt(r.rata_skor_isian) },
                   { key: 'persen_dari_komentar', label: '% komentar', render: (r) => `${fmt(r.persen_dari_komentar, 1)}%` }]} />
               </Section>
-              <Section title="Prioritas tinggi — untuk dibaca manual" note="Nama dosen disamarkan (Dosen-001…) seperti Sel 15 notebook. Kutipan sudah tersensor.">
+              <Section title="Prioritas tinggi — untuk dibaca manual" note="Bagian ini sengaja hanya menampilkan kode dosen (Dosen-001, Dosen-002, …) dan kutipan yang sudah disensor identitasnya — cukup untuk ditindaklanjuti tanpa membuka siapa orangnya.">
                 {data.temuan.prioritas_tinggi.map((r, i) => (
                   <div className="finding" key={i}>
                     <div className="finding-head"><Badge text={r.jenis} /><b>{r.tema}</b>
@@ -497,7 +496,7 @@ export default function App() {
                     <p>“{r.segmen}”</p>
                   </div>
                 ))}
-                {data.temuan.prioritas_tinggi.length === 0 && <p className="muted">Tidak ada klausa prioritas tinggi.</p>}
+                {data.temuan.prioritas_tinggi.length === 0 && <p className="muted">Tidak ditemukan potongan komentar berprioritas tinggi. Bagus — tidak ada yang menuntut perhatian segera di daftar ini.</p>}
               </Section>
               <Section title="Rekomendasi tindak lanjut awal (perlu verifikasi prodi)">
                 <DataTable rows={data.temuan.rekomendasi} searchKeys={['tema']} columns={[
@@ -506,7 +505,7 @@ export default function App() {
                   { key: 'usulan_awal_tindak_lanjut', label: 'Usulan tindak lanjut' },
                   { key: 'status_validasi_prodi', label: 'Status' }]} />
               </Section>
-              <Section title="Kata teratas dalam komentar" note="Frekuensi/TF-IDF ≠ sentimen positif/negatif. Negasi (tidak/belum/kurang) dipertahankan.">
+              <Section title="Kata teratas dalam komentar" note="Daftar ini hanya menunjukkan kata yang paling sering muncul dan yang paling khas dibanding komentar lain. Sering muncul bukan berarti positif atau negatif — kata “tidak” dan “kurang” justru sengaja dipertahankan karena mengubah makna.">
                 <div className="grid2">
                   <div><h3>Frekuensi</h3>
                     <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#0f766e" /></div>
@@ -516,7 +515,7 @@ export default function App() {
                       { key: 'frekuensi', label: 'Frekuensi' }]} /></div>
                 </div>
               </Section>
-              <Section title={`Isian berskor ≤ ${fmt(data.skor_rendah.batas)} — dibaca manual`} note={`Tanpa komentar: ${fmtInt(data.skor_rendah.tanpa_komentar)} isian. Tak tertangkap aturan (berkomentar tapi tak ditandai): ${fmtInt(data.skor_rendah.tak_tertangkap_jumlah)}.`}>
+              <Section title={`Isian berskor ≤ ${fmt(data.skor_rendah.batas)} — dibaca manual`} note={`Dari isian berskor rendah ini, ${fmtInt(data.skor_rendah.tanpa_komentar)} tidak menulis komentar sama sekali. Ada pula ${fmtInt(data.skor_rendah.tak_tertangkap_jumlah)} isian yang berkomentar tetapi tidak tertandai sebagai keluhan maupun saran oleh sistem — justru yang seperti inilah yang paling perlu dibaca manusia.`}>
                 <DataTable rows={data.skor_rendah.rows} searchKeys={['mata_kuliah', 'dosen']} columns={[
                   { key: 'id_anonim', label: 'ID' }, { key: 'mata_kuliah', label: 'MK' }, { key: 'dosen', label: 'Dosen' },
                   { key: 'rata_rata', label: 'Rata-rata', render: (r) => fmt(r.rata_rata) },
@@ -541,7 +540,7 @@ export default function App() {
                     { key: 'kolom', label: 'Kolom dengan data kosong' }, { key: 'jumlah_kosong', label: 'Kosong' }]} />
                 )}
               </Section>
-              <Section title="Penyeragaman nama" note="Tidak menggabungkan nama mirip secara otomatis — cek pasangan mirip di bawah sebelum memakai koreksi manual.">
+              <Section title="Penyeragaman nama" note="Nama yang mirip tidak pernah digabung otomatis oleh sistem. Periksa daftar pasangan mirip di bawah ini dulu; penggabungan hanya dilakukan lewat koreksi yang memang sudah dipastikan.">
                 <p>Dosen tidak valid: {fmtInt(data.pemetaan.dosen_tidak_valid)} isian · MK dengan ≤2 isian: {data.pemetaan.mk_kecil.map((r) => `${r.mata_kuliah} (${r.jumlah_isian})`).join(', ') || '—'}</p>
                 <div className="grid2">
                   <div><h3>Pasangan MK mirip (≥0,70)</h3>
@@ -572,7 +571,7 @@ export default function App() {
                           <tr key={lab}><th>{lab}</th>{data.validasi.confusion[i].map((v, j) => <td key={j}>{v}</td>)}</tr>))}
                         </tbody></table>
                     ) : <p className="muted">Tidak cukup data.</p>}
-                    <p className="muted small">Unduh “Sampel validasi” dari Excel untuk diisi label manual oleh validator.</p>
+                    <p className="muted small">Bila ingin validasi sungguhan oleh manusia, unduh sheet “Sampel validasi” dari Excel lalu isi kolom label manualnya.</p>
                   </div>
                 </div>
               </Section>
@@ -580,7 +579,7 @@ export default function App() {
           )}
 
           {tab === 'Topik Komentar' && (
-            <Section title="Clustering topik komentar (MPNet + K-Means)" note="Cluster = kemiripan komentar, bukan kategori mutlak. Silhouette rendah = pemisahan lemah.">
+            <Section title="Clustering topik komentar (MPNet + K-Means)" note="Pengelompokan ini didasarkan pada kemiripan isi komentar, bukan kategori yang tegas. Nilai silhouette yang rendah berarti batas antar kelompoknya tipis — perlakukan hasilnya sebagai bahan eksplorasi tema, bukan vonis.">
               {data.topik.status !== 'ok' ? (
                 <p className={data.topik.status === 'failed' ? 'error' : 'muted'}>
                   Status: <b>{data.topik.status}</b> — {data.topik.alasan}
@@ -605,8 +604,9 @@ export default function App() {
           )}
 
           <footer className="muted small">
-            Catatan notebook dipertahankan: hasil per dosen bukan peringkat kinerja · deteksi keluhan/saran berbasis aturan dan butuh validasi manusia ·
-            periksa berkas ekspor (Excel “PRIVAT”: memuat nama dosen &amp; ID pseudonim, bukan NIM/nama mahasiswa) sebelum dibagikan.
+            Catatan terakhir: hasil per dosen di halaman ini bahan pembinaan, bukan ajang mengadu siapa terbaik.
+            Deteksi keluhan dan saran memakai aturan kata dan masih perlu dibaca manusia sebelum dipakai mengambil keputusan.
+            Berkas Excel yang diunduh berisi nama dosen dan kode responden — perlakukan sebagai dokumen internal, jangan sebar sembarangan.
           </footer>
         </div>
       )}
@@ -625,7 +625,7 @@ function buatSorotan(d) {
   const dimRen = [...(d.dimensi || [])].sort((a, b) => a.rata_rata - b.rata_rata)[0];
   const alpha = d.reliabilitas.alpha;
   const alphaText = alpha == null ? 'tidak dapat dihitung'
-    : alpha >= 0.9 ? 'sangat tinggi (perlu dicatat kemungkinan efek halo)'
+    : alpha >= 0.9 ? 'sangat tinggi — hati-hati, bisa jadi efek halo'
     : alpha >= 0.8 ? 'baik' : alpha >= 0.7 ? 'memadai' : 'perlu perhatian';
   const cards = [
     { tone: 'good', label: 'Aspek terkuat', value: `${band.tertinggi.q} · ${fmt(band.tertinggi.rata_rata)}`,
@@ -633,20 +633,20 @@ function buatSorotan(d) {
     { tone: 'warn', label: 'Aspek perlu perhatian', value: `${band.terendah.q} · ${fmt(band.terendah.rata_rata)}`,
       sub: rendah?.teks_pertanyaan || '' },
     { tone: 'good', label: 'Predikat Sangat Baik', value: `${fmt(sb?.persen ?? 0, 1)}% isian`,
-      sub: `rata-rata keseluruhan ${fmt(ov.rata_rata)} (CI ${fmt(ov.ci_bawah)}–${fmt(ov.ci_atas)})` },
+      sub: `dari total rata-rata ${fmt(ov.rata_rata)} (kisaran wajar ${fmt(ov.ci_bawah)}–${fmt(ov.ci_atas)}) untuk seluruh isian` },
     { tone: 'warn', label: 'Keluhan terbanyak', value: temaKeluhan ? `${temaKeluhan.komentar_keluhan} komentar` : '—',
       sub: temaKeluhan ? temaKeluhan.tema : 'tidak ada tema keluhan terdeteksi' },
     { tone: 'bad', label: 'Perlu dibaca manual', value: `${fmtInt(prioriTinggi)} klausa`,
-      sub: `prioritas tinggi · skor rendah ≤3,40: ${fmtInt(d.skor_rendah.jumlah)} isian` },
+      sub: `${fmtInt(prioriTinggi)} potongan komentar berprioritas tinggi, ditambah ${fmtInt(d.skor_rendah.jumlah)} isian yang skornya 3,40 ke bawah` },
     { tone: 'netral', label: "Reliabilitas (Cronbach's Alpha)", value: fmt(alpha, 3),
       sub: `${alphaText} · n lengkap ${fmtInt(d.reliabilitas.n_lengkap)}` },
   ];
   const kesimpulan = [
-    `Secara umum pembelajaran dinilai ${ov.rata_rata > 4.2 ? 'Sangat Baik' : ov.rata_rata > 3.4 ? 'Baik' : 'Cukup'} dengan rata-rata ${fmt(ov.rata_rata)} dari 5 (CI 95% ${fmt(ov.ci_bawah)}–${fmt(ov.ci_atas)}); ${fmt(sb?.persen ?? 0, 1)}% isian berpredikat Sangat Baik dari ${fmtInt(ov.n_analisis)} isian (${fmtInt(ov.n_mahasiswa)} mahasiswa).`,
-    `Aspek terkuat adalah ${band.tertinggi.q} (${fmt(band.tertinggi.rata_rata)}) dan yang paling perlu diperhatikan adalah ${band.terendah.q} (${fmt(band.terendah.rata_rata)}); selisih keduanya ${fmt(band.selisih)} poin dan ${band.jelas ? 'perbedaannya cukup jelas (CI selisih tidak memuat 0)' : 'perbedaannya belum cukup jelas bila dibaca dari CI selisih'}.`,
-    dimRen ? `Dimensi dengan rata-rata terendah adalah ${dimRen.dimensi} (${fmt(dimRen.rata_rata)}), sehingga materi dan media pendukung pada dimensi ini layak menjadi fokus perbaikan pertama.` : '',
-    temaKeluhan ? `Dari komentar mahasiswa, keluhan paling banyak terkelompok pada tema “${temaKeluhan.tema}” (${fmtInt(temaKeluhan.komentar_keluhan)} komentar), dengan total ${fmtInt(prioriTinggi)} klausa prioritas tinggi yang sebaiknya dibaca dan diverifikasi manual oleh program studi.` : '',
-    `Instrumen memiliki reliabilitas Cronbach's Alpha ${fmt(alpha, 3)} (${alphaText}); hasil seluruhnya bersifat deskriptif — kelompok kecil bersifat indikatif, hasil per dosen bukan peringkat kinerja, dan klasifikasi keluhan/saran masih berbasis aturan kata kunci yang menunggu validasi manusia.`,
+    `Rata-rata keseluruhan ada di angka ${fmt(ov.rata_rata)} dari skala 5 (kisaran wajar ${fmt(ov.ci_bawah)}–${fmt(ov.ci_atas)}), pada kategori ${ov.rata_rata > 4.2 ? 'Sangat Baik' : ov.rata_rata > 3.4 ? 'Baik' : 'Cukup'} — dari ${fmtInt(ov.n_analisis)} isian yang dipakai dan ${fmtInt(ov.n_mahasiswa)} mahasiswa unik, ${fmt(sb?.persen ?? 0, 1)}% di antaranya masuk predikat Sangat Baik.`,
+    `Butir yang paling disukai mahasiswa adalah ${band.tertinggi.q} (${fmt(band.tertinggi.rata_rata)}), sedangkan yang paling lemah ${band.terendah.q} (${fmt(band.terendah.rata_rata)}). Selisihnya ${fmt(band.selisih)} poin, dan ${band.jelas ? 'karena kisaran wajar selisihnya tidak menyentuh nol, perbedaan ini cukup bisa dipercaya' : 'karena kisaran wajar selisihnya masih menyentuh nol, perbedaan ini sebaiknya belum dianggap perbedaan yang nyata'}.`,
+    dimRen ? `Di antara kelima dimensi, ${dimRen.dimensi} yang paling rendah (${fmt(dimRen.rata_rata)}). Kalau perbaikan harus dimulai dari satu tempat, dimensi inilah kandidat paling masuk akal.` : '',
+    temaKeluhan ? `Komentar keluhan paling sering berkisar pada ${temaKeluhan.tema} (${fmtInt(temaKeluhan.komentar_keluhan)} komentar). Sebanyak ${fmtInt(prioriTinggi)} potongan komentar berprioritas tinggi menunggu untuk dibaca dan dipastikan dulu oleh program studi sebelum ditindaklanjuti.` : '',
+    `Kekonsistenan jawaban antarbutir tergolong ${alphaText} (Alpha ${fmt(alpha, 3)}). Terakhir, ingat batas-batasnya: kelompok kecil sifatnya hanya petunjuk awal, hasil per dosen bukan peringkat kinerja, dan tanda keluhan/saran dari sistem masih perlu dibaca ulang oleh manusia.`,
   ].filter(Boolean);
   cards.kesimpulan = kesimpulan;
   return cards;

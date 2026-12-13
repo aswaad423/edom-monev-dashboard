@@ -307,6 +307,6 @@ def validasi_tables(seg_all, temuan, cfg):
             info.update(metrik=hasil_uji.to_dict("records"), confusion=cm.tolist(),
                         sesuai=int(valid["sesuai"].sum()), tidak_sesuai=int((~valid["sesuai"]).sum()))
             detail = valid
-    info["catatan"] = ("Uji kesesuaian dua klasifikasi otomatis — BUKAN validasi manusia. "
-                       "Metrik tidak boleh diklaim sebagai akurasi terhadap penilaian manusia.")
+    info["catatan"] = ("Angka di sini hanya menunjukkan seberapa sering dua aturan otomatis saling sepakat. "
+                       "Itu bukan penilaian manusia dan tidak boleh disebut sebagai akurasi terhadap penilaian manusia.")
     return info, sampel, terisi, hasil_uji, detail
