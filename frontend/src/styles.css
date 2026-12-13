@@ -141,13 +141,38 @@ th { background: #dcebe2; }
 .pilihan:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(11,59,54,.18); }
 .pilihan-judul { font-weight: 800; font-size: 1.02rem; }
 .pilihan-isi { font-size: .88rem; line-height: 1.5; }
-.pilihan-teal { background: #0f766e; color: #fff; border-color: #115e59; }
-.pilihan-teal .pilihan-isi { color: #cdf3e9; }
-.pilihan-amber { background: #f59e0b; color: #451a03; border-color: #d97706; }
-.pilihan-amber .pilihan-isi { color: #5b3b12; }
-.pilihan-netral { background: #fff; color: var(--ink); border-color: #b9cdc2; }
-.pilihan-netral .pilihan-isi { color: var(--muted); }
-.btn-demo { background: #f59e0b; border-color: #d97706; color: #451a03; font-weight: 700; }
+.pilihan h3 { margin: 2px 0 4px; font-size: 1.12rem; }
+.pilihan p { margin: 2px 0 10px; font-size: .9rem; line-height: 1.55; }
+.pilihan-teal { background: #e0f2ec; color: #14342c; border-color: #5da894; }
+.pilihan-teal h3 { color: #115e59; }
+.pilihan-amber { background: #fef3c7; color: #4a2f0b; border-color: #e5b85c; position: relative; }
+.pilihan-amber h3 { color: #92400e; }
+.pilihan-biru { background: #e3edfb; color: #172f52; border-color: #93b4e6; }
+.pilihan-biru h3 { color: #1d4ed8; }
+.pilihan-nomor { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
+  background: #fff; font-weight: 800; border: 2px solid currentColor; }
+.badge-mulai { position: absolute; top: -11px; right: 14px; background: #b45309; color: #fff; font-size: .68rem; font-weight: 800;
+  letter-spacing: .05em; border-radius: 999px; padding: 4px 10px; }
+.pilihan > .btn-aksi, .pilihan > .btn-pilih { margin-top: auto; }
+.btn-aksi { width: 100%; padding: 11px 14px; border-radius: 9px; font-weight: 700; text-align: center; }
+.btn-teal, .btn-pilih { cursor: pointer; }
+.btn-pilih { display: block; text-align: center; background: #fff; border: 2px dashed #0f766e; color: #115e59; border-radius: 9px; padding: 10px 14px; font-weight: 700; }
+.nama-file { font-size: .82rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; word-break: break-all; }
+.pilihan-hint { font-size: .78rem; opacity: .85; }
+.btn-aksi-netral { background: #fff; color: #1d4ed8; border: 2px solid #2563eb; text-decoration: none; display: inline-block; }
+.btn-demo { background: #fbbf24; border: 2px solid #d97706; color: #451a03; font-weight: 700; border-radius: 9px; padding: 11px 14px; cursor: pointer; width: 100%; }
+.btn-demo:disabled { opacity: .55; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hasil-terakhir { display: flex; gap: 16px; align-items: center; background: #e8f1fb; border: 1px solid #a9c4e4; border-radius: 14px; padding: 13px 18px; margin: 12px 0; }
+.hasil-terakhir p { margin: 0; flex: 1; line-height: 1.5; }
+.hasil-terakhir .primary { white-space: nowrap; }
+.mulai-judul { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; margin: 16px 0 4px; }
+.mulai-intro { max-width: 880px; line-height: 1.6; margin-top: 0; }
+.opsional { font-family: "Segoe UI", sans-serif; font-size: .85rem; color: var(--muted); font-weight: 400; }
+.opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opts-grid label { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: block; font-weight: 600; }
+@media (max-width: 760px) { .opts-grid { grid-template-columns: 1fr; } .hasil-terakhir { flex-direction: column; align-items: stretch; } }
+.opts-grid label .hint { max-width: none; font-weight: 400; }
 .btn-back { background: #fff; color: var(--accent-dark); border: 2px solid var(--accent); border-radius: 999px; padding: 9px 18px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .btn-back:hover { background: var(--accent); color: #fff; }
 .header-hasil { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 10px 0 4px; }
@@ -165,7 +190,7 @@ th { background: #dcebe2; }
 
 /* ---- Cetak laporan ---- */
 @media print {
-  .upload, .tabs, .actions, footer, .hero-chips, .btn-back, .pilihan-grid, .panduan, .sorotan-cta { display: none !important; }
+  .upload, .tabs, .actions, footer, .hero-chips, .btn-back, .pilihan-grid, .panduan, .sorotan-cta, .hasil-terakhir, .mulai-judul, .mulai-intro { display: none !important; }
   body { background: #fff; }
   .hero { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .card { break-inside: avoid; }

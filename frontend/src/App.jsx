@@ -95,7 +95,7 @@ export default function App() {
               </span>
             )}
           </div>
-          {data && ov && (
+          {data && ov && view === 'hasil' && (
             <div className="hero-stats">
               <div><b>{fmt(ov.rata_rata)}</b><span>rata-rata skor /5</span></div>
               <div><b>{fmtInt(ov.n_analisis)}</b><span>isian dianalisis</span></div>
@@ -108,34 +108,74 @@ export default function App() {
 
       {view === 'upload' && (
       <>
+      {data && (
+        <div className="hasil-terakhir">
+          <p>
+            <b>Hasil analisis terakhir Anda masih tersimpan di halaman ini</b>{' '}
+            ({fmtInt(data.overview.n_analisis)} isian · rata-rata {fmt(data.overview.rata_rata)}).
+            Tombol di samping hanya <b>membuka kembali</b> hasil tersebut — tidak menganalisis ulang
+            dan tidak mengunggah berkas apa pun.
+          </p>
+          <button className="primary" onClick={keHalamanHasil}>Lihat Hasil Analisis Terakhir →</button>
+        </div>
+      )}
+
+      <h2 className="mulai-judul">Pilih Cara Memulai</h2>
+      <p className="muted mulai-intro">
+        Baru pertama kali membuka? Mulailah dari kartu <b>kuning (nomor 2)</b> — tidak perlu menyiapkan
+        berkas apa pun. Ketiga kartu ini satu-satunya pintu masuk; setiap kartu sudah menjelaskan
+        kapan sebaiknya dipakai.
+      </p>
       <div className="pilihan-grid" aria-label="Cara memulai">
-        <button type="button" className="pilihan pilihan-teal" onClick={() => fileRef.current?.click()}>
-          <span className="pilihan-judul">1 · Unggah File Anda</span>
-          <span className="pilihan-isi">Pilih CSV/XLSX hasil ekspor Monev, lalu klik “Analisis File”.</span>
-        </button>
-        <button type="button" className="pilihan pilihan-amber" disabled={loading}
-          onClick={() => run(() => analyzeDemo(opts))}>
-          <span className="pilihan-judul">2 · Lihat Data Demo</span>
-          <span className="pilihan-isi">Coba dulu dengan data contoh buatan — tanpa file apa pun. Cocok untuk mengenal dasbor.</span>
-        </button>
-        <a className="pilihan pilihan-netral" href={sampleCsvUrl}>
-          <span className="pilihan-judul">3 · Unduh CSV Demo</span>
-          <span className="pilihan-isi">Unduh contoh berkasnya, buka untuk melihat kolom yang dibutuhkan, lalu unggah kembali sebagai latihan.</span>
-        </a>
+        <article className="pilihan pilihan-teal">
+          <span className="pilihan-nomor">1</span>
+          <h3>Unggah File Anda</h3>
+          <p><b>Untuk data asli.</b> Pakai bila Anda sudah memiliki berkas hasil ekspor Monev
+            (.csv/.xlsx). Berkas dikirim ke server untuk dianalisis, lalu halaman hasil terbuka sendiri.</p>
+          <label className="btn btn-pilih">
+            <input ref={fileRef} type="file" className="sr-only" accept=".csv,.xlsx,.xls"
+              onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            Pilih File (.csv / .xlsx)…
+          </label>
+          <span className="nama-file">{file ? `Terpilih: ${file.name}` : 'Belum ada berkas yang dipilih'}</span>
+          <button className="btn-aksi primary" disabled={loading || !file}
+            onClick={() => run(() => analyzeFile(file, opts))}>
+            {loading ? 'Menganalisis…' : 'Analisis File'}
+          </button>
+          <span className="pilihan-hint">Tombol ini aktif setelah berkas dipilih di atas.</span>
+        </article>
+
+        <article className="pilihan pilihan-amber">
+          {!data && <span className="badge-mulai">UNTUK PEMULA — MULAI DARI SINI</span>}
+          <span className="pilihan-nomor">2</span>
+          <h3>Coba Data Demo</h3>
+          <p><b>Tanpa berkas apa pun.</b> Server langsung menganalisis data <b>contoh buatan</b> —
+            semua angka ditandai “demo” dan bukan data mahasiswa asli. Cocok untuk latihan
+            dan presentasi pertama.</p>
+          <button className="btn-aksi btn-demo" disabled={loading}
+            onClick={() => run(() => analyzeDemo(opts))}>Muat Data Demo</button>
+          <span className="pilihan-hint">Klik ini, halaman hasil langsung terbuka.</span>
+        </article>
+
+        <article className="pilihan pilihan-biru">
+          <span className="pilihan-nomor">3</span>
+          <h3>Pelajari Formatnya Dulu</h3>
+          <p><b>Hanya mengunduh contoh.</b> Berkas contohnya turun ke komputer Anda untuk dilihat
+            kolom-kolomnya. Tidak ada analisis yang berjalan dan tidak ada data yang dikirim.</p>
+          <a className="btn btn-aksi btn-aksi-netral" href={sampleCsvUrl}>Unduh CSV Demo</a>
+          <span className="pilihan-hint">Setelah terbuka, unggah berkas itu kembali lewat kartu nomor 1 sebagai latihan.</span>
+        </article>
       </div>
 
       <section className="card upload">
-        <h2>Unggah Dataset Monev</h2>
+        <h2>Pengaturan Analisis <span className="opsional">(opsional — nilai bawaan sudah tepat)</span></h2>
         <p className="muted small intro-text">
-          Gunakan berkas hasil ekspor formulir evaluasi dengan kolom <b>NIM, Nama, MK, Dosen,
-          Q1–Q15, dan Komentar &amp; Saran</b> (.csv/.xlsx, ukuran maks {health?.max_upload_mb ?? 10} MB).
-          Demi menjaga privasi responden, NIM dan nama mahasiswa tidak pernah ditampilkan: identitas
-          diganti pseudonim (R001, R002, …) dan komentar disensor ([NIM], [NAMA], [DOSEN]).
-          Setelah analisis selesai, halaman akan berpindah sendiri ke ringkasan hasil keseluruhan.
+          Keempat pengaturan di bawah ini <b>tidak wajib diubah</b> — untuk pemakaian pertama, biarkan apa adanya
+          lalu kembali ke kartu nomor 1 atau 2 di atas. Berkas yang diterima: kolom <b>NIM, Nama, MK, Dosen,
+          Q1–Q15, Komentar &amp; Saran</b> (.csv/.xlsx, maks {health?.max_upload_mb ?? 10} MB). Demi privasi,
+          NIM/nama tidak pernah ditampilkan: diganti pseudonim (R001…) dan komentar disensor ([NIM]/[NAMA]/[DOSEN]).
         </p>
-        <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-        <span className="muted small">{file ? file.name : 'Belum ada file dipilih'}</span>
-        <div className="opts">
+        <div className="opts opts-grid">
           <label>Min. isian kelompok <input type="number" min="1" value={opts.min_isian}
             onChange={(e) => setOpts({ ...opts, min_isian: Number(e.target.value) })} />
             <span className="hint">Kelompok berisi responden lebih sedikit dari angka ini ditandai “Indikatif” (belum cukup untuk disimpulkan).</span></label>
@@ -150,15 +190,7 @@ export default function App() {
             onChange={(e) => setOpts({ ...opts, enable_clustering: e.target.checked })} /> Clustering MPNet+K-Means (berat, butuh install opsional)
             <span className="hint">Mengelompokkan komentar ke tema topik. Boleh dibiarkan mati — analisis skor & komentar tetap jalan penuh.</span></label>
         </div>
-        <div className="actions">
-          <button className="primary" disabled={loading || !file}
-            onClick={() => run(() => analyzeFile(file, opts))}>{loading ? 'Menganalisis…' : 'Analisis File'}</button>
-          <button className="btn-demo" disabled={loading} onClick={() => run(() => analyzeDemo(opts))}>Muat Data Demo</button>
-          <a className="btn" href={sampleCsvUrl}>Unduh CSV Demo</a>
-          {data && (
-            <button className="primary" onClick={keHalamanHasil}>Lihat Hasil Analisis Terakhir →</button>
-          )}
-        </div>
+        <p className="muted small">Selesai mengatur? Kembali ke kartu nomor 1 atau 2 di atas untuk menjalankan analisis.</p>
         {opts.enable_clustering && !health?.clustering_available && (
           <p className="warn">Peringatan: sentence-transformers tidak terpasang di server, clustering akan berstatus gagal (analisis inti tetap jalan). Lihat README: requirements-optional.txt.</p>
         )}
@@ -168,6 +200,37 @@ export default function App() {
       <section className="card tone-soft panduan">
         <h2>Panduan untuk Pembaca Baru</h2>
         <p className="muted small">Klik judul di bawah ini untuk membuka penjelasannya. Semua istilah dijelaskan dengan bahasa sehari-hari.</p>
+
+        <details open>
+          <summary>Bingung memilih tombol? Perbandingan keempat tombol utama</summary>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Tombol</th><th>Apa yang terjadi saat diklik</th><th>Kapan dipakai</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><b>Analisis File</b><br /><span className="muted small">(di kartu nomor 1)</span></td>
+                  <td>Berkas yang Anda pilih dikirim ke server lalu <b>dianalisis</b>; halaman hasil terbuka. Tombol ini baru aktif setelah berkas dipilih.</td>
+                  <td>Anda sudah punya berkas Monev asli dan ingin hasilnya.</td>
+                </tr>
+                <tr>
+                  <td><b>Muat Data Demo</b><br /><span className="muted small">(di kartu nomor 2)</span></td>
+                  <td>Server menganalisis <b>data contoh buatan</b> — tidak ada berkas dari Anda yang dikirim. Halaman hasil langsung terbuka, semua angka berlabel “demo”.</td>
+                  <td>Pertama kali membuka, latihan, atau presentasi awal.</td>
+                </tr>
+                <tr>
+                  <td><b>Unduh CSV Demo</b><br /><span className="muted small">(di kartu nomor 3)</span></td>
+                  <td><b>Hanya mengunduh</b> satu berkas contoh ke komputer Anda. Tidak ada analisis dan tidak ada data yang dikirim.</td>
+                  <td>Ingin melihat bentuk kolom yang dibutuhkan sebelum menyiapkan berkas asli.</td>
+                </tr>
+                <tr>
+                  <td><b>Lihat Hasil Analisis Terakhir</b><br /><span className="muted small">(pita di atas kartu, bila ada)</span></td>
+                  <td><b>Membuka kembali</b> hasil yang sudah ada di halaman ini. Tidak menganalisis ulang dan tidak mengunggah apa pun — hanya berpindah halaman.</td>
+                  <td>Anda sudah pernah menganalisis (berkas asli atau demo), sempat kembali ke halaman ini, lalu ingin melihat hasilnya lagi.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
 
         <details>
           <summary>Cara menggunakan dasbor ini (3 langkah)</summary>
