@@ -216,9 +216,9 @@ export function Heatmap({ data }) {
   );
 }
 
-export function Section({ title, children, note }) {
+export function Section({ title, children, note, tone }) {
   return (
-    <section className="card">
+    <section className={`card${tone ? ` tone-${tone}` : ''}`}>
       <h2>{title}</h2>
       {note && <p className="muted small">{note}</p>}
       {children}

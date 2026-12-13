@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { analyzeDemo, analyzeFile, exportUrl, getHealth, sampleCsvUrl } from './api';
 import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
@@ -26,6 +26,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState(TABS[0]);
   const [health, setHealth] = useState(null);
+  const hasilRef = useRef(null);
 
   useEffect(() => { getHealth().then(setHealth).catch(() => {}); }, []);
 
@@ -34,6 +35,8 @@ export default function App() {
     try {
       const res = await fn();
       setData(res); setTab(TABS[0]);
+      // Pindah halus ke hasil analisis keseluruhan begitu selesai.
+      setTimeout(() => hasilRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
     } catch (e) {
       setData(null);
       setError(e.message || 'Gagal menganalisis. Periksa format file (butuh kolom NIM/Nama/MK/Dosen/Q1..Q15/Komentar).');
@@ -62,8 +65,11 @@ export default function App() {
           <div className="hero-badge">MONITORING &amp; EVALUASI PEMBELAJARAN</div>
           <h1>Dashboard EDOM Monev Pembelajaran</h1>
           <p className="hero-sub">
-            Skor Q1–Q15 dengan interval kepercayaan bootstrap, analisis komentar tersensor,
-            serta deteksi keluhan/saran berbasis aturan — untuk bahan monitoring dan tindak lanjut program studi.
+            Dasbor ini menyajikan hasil evaluasi dosen dalam pembelajaran (EDOM) berdasarkan
+            monitoring dan evaluasi pembelajaran (Monev): skor butir Q1–Q15 disertai interval
+            kepercayaan bootstrap, predikat per mata kuliah/dosen/kelas, serta analisis komentar
+            mahasiswa yang telah disensor — dilengkapi sorotan utama dan usulan tindak lanjut
+            sebagai bahan pertimbangan program studi.
           </p>
           <div className="hero-chips">
             <span className="chip">Metode: bootstrap cluster mahasiswa</span>
@@ -88,10 +94,13 @@ export default function App() {
       </header>
 
       <section className="card upload">
-        <h2>Unggah dataset MONEV</h2>
-        <p className="muted small">
-          Format seperti notebook: kolom <b>NIM, Nama, MK, Dosen, Q1–Q15, Komentar &amp; Saran</b> (.csv/.xlsx, maks {health?.max_upload_mb ?? 10} MB).
-          NIM/nama tidak pernah ditampilkan — diganti pseudonim (R001…) dan komentar disensor ([NIM]/[NAMA]/[DOSEN]).
+        <h2>Unggah Dataset Monev</h2>
+        <p className="muted small intro-text">
+          Gunakan berkas hasil ekspor formulir evaluasi dengan kolom <b>NIM, Nama, MK, Dosen,
+          Q1–Q15, dan Komentar &amp; Saran</b> (.csv/.xlsx, ukuran maks {health?.max_upload_mb ?? 10} MB).
+          Demi menjaga privasi responden, NIM dan nama mahasiswa tidak pernah ditampilkan: identitas
+          diganti pseudonim (R001, R002, …) dan komentar disensor ([NIM], [NAMA], [DOSEN]).
+          Setelah analisis selesai, halaman akan berpindah sendiri ke ringkasan hasil keseluruhan.
         </p>
         <input type="file" accept=".csv,.xlsx,.xls" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         <span className="muted small">{file ? file.name : 'Belum ada file dipilih'}</span>
@@ -121,7 +130,7 @@ export default function App() {
       {!data && !loading && <p className="muted">Unggah file atau klik “Muat Data Demo” untuk melihat dashboard.</p>}
 
       {data && ov && (
-        <>
+        <div className="hasil-wrap" ref={hasilRef} id="hasil">
           <p className="muted small">{proyekNote} · Hasil tersimpan sementara di server untuk unduhan (kedaluwarsa ±1 jam).</p>
           <div className="actions">
             <a className="btn primary" href={exportUrl(data.job_id, 'excel')}>Unduh Excel (laporan_EDOM.xlsx)</a>
@@ -149,7 +158,7 @@ export default function App() {
               </div>
 
               {sorotan && (
-                <Section title="Sorotan utama" note="Ringkasan otomatis dari hasil analisis — bacaan pertama untuk pimpinan dan dosen.">
+                <Section tone="soft" title="Sorotan utama" note="Ringkasan otomatis dari hasil analisis — bacaan pertama untuk pimpinan dan dosen.">
                   <div className="sorotan-grid">
                     {sorotan.map((s, i) => (
                       <div className={`sorotan-card ${s.tone}`} key={i}>
@@ -194,7 +203,7 @@ export default function App() {
                 <p className="muted">Terendah: {data.aspek_banding.tiga_terendah.join('; ')}<br />Tertinggi: {data.aspek_banding.tiga_tertinggi.join('; ')}</p>
               </Section>
 
-              <Section title="Kualitas data ringkas">
+              <Section tone="soft" title="Kualitas data ringkas">
                 <div className="kpis">
                   <KpiBox label="Isian seragam (asal-asalan)" value={fmtInt(data.kualitas.asal_asalan)} sub={`${fmt(data.kualitas.asal_asalan_persen, 1)}% · semua-5: ${fmtInt(data.kualitas.semua_lima)}`} />
                   <KpiBox label="Isian ganda dibuang" value={fmtInt(data.kualitas.ganda_lama)} sub={`kelompok ganda: ${fmtInt(data.kualitas.isian_ganda_kelompok)}`} />
@@ -208,7 +217,7 @@ export default function App() {
               </Section>
 
               {sorotan && (
-                <Section title="Kesimpulan & rekomendasi awal"
+                <Section tone="warm" title="Kesimpulan & rekomendasi awal"
                   note="Disusun otomatis dari hasil di atas. Rekomendasi bersifat usulan awal — keputusan tindak lanjut tetap melalui verifikasi program studi. Klik “Cetak Laporan” untuk mencetak ringkasan ini.">
                   <div className="kesimpulan">
                     <ol>
@@ -254,10 +263,10 @@ export default function App() {
                   { key: 'ci_bawah', label: 'CI 95%', render: (r) => `${fmt(r.ci_bawah)} – ${fmt(r.ci_atas)}` },
                   { key: 'predikat', label: 'Predikat', badge: true }]} />
               </Section>
-              <Section title="Profil dimensi (radar)" note="Lima dimensi usulan dari notebook. Skala sumbu 3,0–5,0 — dimensi yang menonjol ke luar berarti rata-rata lebih tinggi.">
+              <Section tone="warm" title="Profil dimensi (radar)" note="Lima dimensi usulan dari notebook. Skala sumbu 3,0–5,0 — dimensi yang menonjol ke luar berarti rata-rata lebih tinggi.">
                 <RadarDimensi rows={data.dimensi} />
               </Section>
-              <Section title="Heatmap aspek per mata kuliah"
+              <Section tone="soft" title="Heatmap aspek per mata kuliah"
                 note="Satu baris = satu mata kuliah, satu kolom = aspek Q1–Q15. Sel merah muda menandai aspek-aspek yang perlu ditindaklanjuti pada MK tersebut.">
                 <Heatmap data={data.heatmap} />
               </Section>
@@ -439,7 +448,7 @@ export default function App() {
             Catatan notebook dipertahankan: hasil per dosen bukan peringkat kinerja · deteksi keluhan/saran berbasis aturan dan butuh validasi manusia ·
             periksa berkas ekspor (Excel “PRIVAT”: memuat nama dosen &amp; ID pseudonim, bukan NIM/nama mahasiswa) sebelum dibagikan.
           </footer>
-        </>
+        </div>
       )}
     </div>
   );
