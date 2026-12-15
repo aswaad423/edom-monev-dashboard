@@ -13,6 +13,7 @@ from .findings import (
 )
 from .prep import kunci_dosen, pasangan_mirip, prepare
 from .stats import aspek_tables, label_q, reliabilitas, ringkas_kelompok, skor_tables
+from .topik_csv import load_topik_csv
 
 
 def _num(v, digits=4):
@@ -74,25 +75,31 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
 
     validasi_info, sampel_validasi, validasi_terisi, hasil_uji, detail_uji = validasi_tables(seg_all, temuan, cfg)
 
-    # --- clustering topik (opsional) ---
-    topik = {"status": "disabled", "alasan": "Clustering nonaktif. Aktifkan 'enable_clustering' untuk menjalankan MPNet + K-Means.",
-             "model_embedding": None, "k": cfg.k_topik, "n_komentar": 0, "silhouette_cosine": None,
-             "ari_rata_rata": None, "profil": [], "representatif": {}, "sensitivitas_k": [], "stabilitas_seed": []}
+    # --- topik komentar: default dari CSV hasil notebook, clustering opsional ---
+    topik = load_topik_csv()
+    dynamic_topik = False
     df_kom = df_a.loc[df_a["komentar_dipakai"]].copy() if "komentar_dipakai" in df_a else pd.DataFrame()
     if cfg.enable_clustering:
         mask = siapkan_mask(df, kunci_dosen)
-        topik = run_clustering(list(df_kom["komentar"]), list(df_kom["skor"]), mask, cfg)
-        if topik.get("status") == "ok":
+        topik_hitung = run_clustering(list(df_kom["komentar"]), list(df_kom["skor"]), mask, cfg)
+        if topik_hitung.get("status") == "ok":
+            topik = topik_hitung
+            topik["sumber"] = "clustering"
+            dynamic_topik = True
             keep_pos = topik.pop("keep_positions")
             labels = topik.pop("labels")
-            for pos, lab in zip(keep_pos, labels):
-                df_kom.iloc[pos]
             df_kom = df_kom.iloc[keep_pos].copy()
             df_kom["cluster"] = labels
             nama_map = {p["cluster"]: p["nama_topik"] for p in topik["profil"]}
             df_kom["nama_topik"] = df_kom["cluster"].map(nama_map)
-    else:
-        topik["n_komentar"] = int(len(df_kom))
+        elif topik.get("status") != "ok":
+            topik = topik_hitung
+            topik["sumber"] = "clustering"
+            topik["n_komentar"] = int(len(df_kom))
+        else:
+            topik = {**topik, "clustering_gagal": topik_hitung.get("alasan", "")}
+    if topik.get("status") != "ok":
+        topik.setdefault("n_komentar", int(len(df_kom)))
 
     # --- tabel ekspor (Sel 21) ---
     kolom_data = [c for c in (["id_anonim", "mata_kuliah", "dosen", "semester", "kelas"] + ctx["q_all"]
@@ -101,7 +108,7 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
     edom_bersih = df[kolom_data].copy()
     if "komentar" in df_a:
         edom_bersih = edom_bersih.join(df_a[["komentar", "komentar_dipakai"]].reindex(edom_bersih.index), how="left")
-    if topik.get("status") == "ok":
+    if topik.get("status") == "ok" and dynamic_topik:
         cl = pd.Series(topik["labels"], index=df_kom.index, dtype="float64")
         # cocokkan lewat posisi df_kom (sudah difilter keep) ke index df_a asli:
         edom_bersih["cluster"] = cl.reindex(edom_bersih.index)
@@ -111,11 +118,12 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
     if "komentar_tersensor" in daftar_rendah:
         kumpulan_rendah["komentar_tersensor"] = daftar_rendah["komentar_tersensor"]
     profil_topik = pd.DataFrame(topik.get("profil", []))
-    eval_model = pd.DataFrame([{
+    evaluasi_topik = topik.get("evaluasi_model") or {
         "model_embedding": topik.get("model_embedding"), "algoritma": "KMeans", "k": cfg.k_topik,
         "seed": cfg.seed, "jumlah_komentar": topik.get("n_komentar"),
         "silhouette_cosine": topik.get("silhouette_cosine"), "ari_rata_rata_antar_seed": topik.get("ari_rata_rata"),
-    }]) if topik.get("status") == "ok" else pd.DataFrame()
+    }
+    eval_model = pd.DataFrame([evaluasi_topik]) if topik.get("status") == "ok" else pd.DataFrame()
 
     temuan_ekspor = temuan.copy()
     if not temuan_ekspor.empty:
@@ -146,11 +154,12 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
     if not ringkasan_semester.empty:
         tables["hasil_per_semester"] = ringkasan_semester
     if topik.get("status") == "ok":
-        tables["topik_komentar"] = df_kom[[c for c in ["id_anonim", "mata_kuliah", "dosen", "rata_rata",
-                                                        "komentar", "cluster", "nama_topik"]
-                                           if c in df_kom]].copy()
-        tables["topik_sensitivitas_k"] = pd.DataFrame(topik["sensitivitas_k"])
-        tables["topik_stabilitas_seed"] = pd.DataFrame(topik["stabilitas_seed"])
+        if "cluster" in df_kom.columns:
+            tables["topik_komentar"] = df_kom[[c for c in ["id_anonim", "mata_kuliah", "dosen", "rata_rata",
+                                                            "komentar", "cluster", "nama_topik"]
+                                               if c in df_kom]].copy()
+        tables["topik_sensitivitas_k"] = pd.DataFrame(topik.get("sensitivitas_k", []))
+        tables["topik_stabilitas_seed"] = pd.DataFrame(topik.get("stabilitas_seed", []))
         tables["evaluasi_model"] = eval_model
     if rel.get("q16"):
         tables["kepuasan_umum_q16"] = pd.DataFrame([rel["q16"]])

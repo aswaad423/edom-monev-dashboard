@@ -15,6 +15,7 @@ from .config import AnalysisConfig
 from .demo import demo_dataframe
 from .export import build_csv, build_excel
 from .prep import AnalysisError, load_dataframe
+from .topik_csv import load_topik_csv
 
 MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "10"))
 JOB_TTL_DETIK = int(os.environ.get("JOB_TTL_DETIK", "3600"))
@@ -48,10 +49,13 @@ def _run(raw, cfg: AnalysisConfig, filename: str, is_demo: bool):
 
 @app.get("/api/health")
 def health():
+    topik_csv = load_topik_csv()
     return {
         "status": "ok",
         "clustering_available": importlib.util.find_spec("sentence_transformers") is not None,
-        "clustering_default": "disabled (aktif bila library terpasang & enable_clustering=true)",
+        "clustering_default": "disabled (hasil topik default dibaca dari CSV notebook di data/)",
+        "topik_csv_available": topik_csv.get("status") == "ok",
+        "topik_default": "csv_notebook",
         "max_upload_mb": MAX_UPLOAD_MB,
     }
 

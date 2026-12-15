@@ -13,7 +13,8 @@ WORKDIR /app
 COPY backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
+COPY data ./data
 COPY --from=frontend-build /build/dist ./static
-ENV FRONTEND_DIST=/app/static PYTHONUNBUFFERED=1
+ENV FRONTEND_DIST=/app/static TOPIK_DATA_DIR=/app/data PYTHONUNBUFFERED=1
 # Pakai $PORT bila platform (Render/Railway) menyediakannya, default 8000
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -1,0 +1,2 @@
+﻿model_embedding,algoritma,k,seed,jumlah_komentar,silhouette_cosine,ari_rata_rata_antar_seed
+sentence-transformers/paraphrase-multilingual-mpnet-base-v2,KMeans,4,42,312,0.1622,0.9303

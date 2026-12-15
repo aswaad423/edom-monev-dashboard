@@ -72,6 +72,22 @@ Kolom seperti notebook: `No, NIM, Nama, MK, Dosen, Q1..Q15, Komentar & Saran (*W
 Hasil analisis disimpan di memori server (±1 jam, env `JOB_TTL_DETIK`) hanya
 untuk keperluan unduh ekspor. Batas ukuran upload: env `MAX_UPLOAD_MB` (default 10).
 
+## Topik komentar (default: CSV hasil notebook)
+
+Halaman **Topik Komentar** membaca hasil siap pakai dari folder `data/` tanpa
+menghitung ulang MPNet di server:
+
+- `data/topik_profil.csv` — nama topik, jumlah komentar, persen, rata-rata skor, kata kunci
+- `data/topik_sensitivitas_k.csv` — uji sensitivitas jumlah cluster K
+- `data/topik_stabilitas_seed.csv` — stabilitas antar-seed (ARI)
+- `data/evaluasi_model.csv` — ringkasan model, silhouette cosine, rata-rata ARI
+
+Keempat berkas ikut tersalin ke image Docker (`COPY data ./data`) dan bisa
+diarahkan lewat env `TOPIK_DATA_DIR`. Hasil notebook: 4 topik berukuran
+112 / 78 / 88 / 34 komentar, silhouette 0.162, rata-rata ARI 0.930, dengan
+catatan bahwa silhouette di bawah 0,25 berarti pengelompokan masih kasar.
+Kolom `Unnamed:`/kosong pada CSV sumber otomatis diabaikan saat dibaca.
+
 ## Clustering topik (opsional, berat)
 
 Sel 18–20 memakai `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`

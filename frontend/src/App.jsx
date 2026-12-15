@@ -95,7 +95,7 @@ export default function App() {
         </nav>
         <div className="side-foot">
           <span className="side-dot" /> API {health ? health.status : '…'}
-          <span className="side-foot-sub">{health?.clustering_available ? 'Pengelompokan topik tersedia' : 'Pengelompokan topik: opsional, nonaktif'}</span>
+          <span className="side-foot-sub">{health?.topik_csv_available ? 'Hasil topik tersedia (CSV notebook)' : health?.clustering_available ? 'Pengelompokan topik tersedia' : 'Pengelompokan topik: opsional, nonaktif'}</span>
         </div>
       </aside>
 
@@ -128,7 +128,7 @@ export default function App() {
             {health && (
               <span className="chip">
                 API {health.status}
-                {health.clustering_available ? ' · clustering tersedia' : ' · pengelompokan topik: opsional, sedang nonaktif'}
+                {health.topik_csv_available ? ' · hasil topik dari CSV notebook' : health.clustering_available ? ' · clustering tersedia' : ' · pengelompokan topik: opsional, sedang nonaktif'}
               </span>
             )}
           </div>
@@ -224,12 +224,12 @@ export default function App() {
             onChange={(e) => setOpts({ ...opts, hapus_isian_ganda: e.target.checked })} /> Tangani isian ganda (pakai terakhir)
             <span className="hint">Kalau mahasiswa yang sama ternyata mengisi mata kuliah dan dosen yang sama dua kali, cukup isian terakhirnya saja yang dihitung.</span></label>
           <label><input type="checkbox" checked={opts.enable_clustering}
-            onChange={(e) => setOpts({ ...opts, enable_clustering: e.target.checked })} /> Clustering MPNet+K-Means (berat, butuh install opsional)
-            <span className="hint">Mengelompokkan komentar yang mirip-mirip ke dalam tema. Fitur ini berat, jadi aman dibiarkan mati — skor dan pembacaan komentar tetap berjalan.</span></label>
+            onChange={(e) => setOpts({ ...opts, enable_clustering: e.target.checked })} /> Hitung ulang clustering MPNet+K-Means di server (berat, opsional)
+            <span className="hint">Hasil topik sudah tersedia dari CSV notebook, jadi biarkan mati. Centang hanya bila ingin menghitung ulang klaster langsung dari komentar berkas ini (butuh pustaka tambahan).</span></label>
         </div>
         <p className="muted small">Sudah selesai? Naik kembali ke kartu nomor 1 atau 2 untuk menjalankannya.</p>
         {opts.enable_clustering && !health?.clustering_available && (
-          <p className="warn">Pengelompokan topik belum bisa jalan di server ini karena pustaka tambahannya belum terpasang. Analisis skor dan komentar tidak terpengaruh — abaikan saja peringatan ini.</p>
+          <p className="warn">Pustaka clustering tambahan belum terpasang di server ini, jadi penghitungan ulang tidak bisa dijalankan. Halaman Topik Komentar tetap menampilkan hasil dari CSV notebook — analisis skor dan komentar tidak terpengaruh.</p>
         )}
         {error && <p className="error">{error}</p>}
       </section>
@@ -617,28 +617,69 @@ export default function App() {
           )}
 
           {tab === 'Topik Komentar' && (
-            <Section title="Clustering topik komentar (MPNet + K-Means)" note="Pengelompokan ini didasarkan pada kemiripan isi komentar, bukan kategori yang tegas. Nilai silhouette yang rendah berarti batas antar kelompoknya tipis — perlakukan hasilnya sebagai bahan eksplorasi tema, bukan vonis.">
-              {data.topik.status !== 'ok' ? (
-                <p className={data.topik.status === 'failed' ? 'error' : 'muted'}>
-                  Status: <b>{data.topik.status}</b> — {data.topik.alasan}
-                  {' '}Komentar tersedia untuk clustering: {fmtInt(data.topik.n_komentar ?? data.komentar.dipakai)}.
-                </p>
-              ) : (
+            <>
+              <Section title="Clustering topik komentar (MPNet + K-Means)" note="Pengelompokan ini didasarkan pada kemiripan isi komentar, bukan kategori yang tegas. Nilai silhouette yang rendah berarti batas antar kelompoknya tipis — perlakukan hasilnya sebagai bahan eksplorasi tema, bukan vonis.">
+                {data.topik.status !== 'ok' ? (
+                  <p className={data.topik.status === 'failed' ? 'error' : 'muted'}>
+                    Status: <b>{data.topik.status}</b> — {data.topik.alasan}
+                    {' '}Komentar tersedia untuk clustering: {fmtInt(data.topik.n_komentar ?? data.komentar.dipakai)}.
+                  </p>
+                ) : (
+                  <>
+                    {data.topik.sumber === 'csv_notebook' && (
+                      <p className="muted small">
+                        Sumber: CSV hasil notebook (topik_profil, topik_sensitivitas_k, topik_stabilitas_seed,
+                        evaluasi_model) — tidak dihitung ulang dari berkas yang sedang dianalisis.
+                      </p>
+                    )}
+                    <p>
+                      Model {data.topik.model_embedding} · K={data.topik.k} · n={fmtInt(data.topik.n_komentar)} komentar ·
+                      silhouette <b>{fmt(data.topik.silhouette_cosine, 3)}</b> · rata-rata ARI antar-seed{' '}
+                      <b>{fmt(data.topik.ari_rata_rata, 3)}</b>
+                    </p>
+                    {data.topik.silhouette_cosine != null && data.topik.silhouette_cosine < 0.25 && (
+                      <p className="warn">
+                        {data.topik.catatan_silhouette || 'CATATAN: Silhouette di bawah 0,25. Pemisahan cluster relatif lemah dan hasil perlu ditafsirkan sebagai pengelompokan kasar.'}
+                      </p>
+                    )}
+                    <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#FA8617" />
+                    <DataTable rows={data.topik.profil} columns={[
+                      { key: 'cluster', label: 'Cluster' }, { key: 'nama_topik', label: 'Topik (interpretasi)' },
+                      { key: 'jumlah_komentar', label: 'Komentar' }, { key: 'persen', label: '%', render: (r) => `${fmt(r.persen, 1)}%` },
+                      { key: 'rata_skor_isian', label: 'Rata skor', render: (r) => fmt(r.rata_skor_isian) },
+                      { key: 'persen_skor_di_bawah_sangat_baik', label: '% skor di bawah Sangat Baik', render: (r) => `${fmt(r.persen_skor_di_bawah_sangat_baik, 1)}%` },
+                      { key: 'kata_kunci', label: 'Kata kunci' }]} />
+                    {Object.entries(data.topik.representatif || {}).map(([c, texts]) => (
+                      <div key={c}><h3>Representatif cluster {c}</h3>
+                        {texts.map((t, i) => <p key={i} className="finding">“{t}”</p>)}</div>
+                    ))}
+                  </>
+                )}
+              </Section>
+              {data.topik.status === 'ok' && (data.topik.sensitivitas_k?.length > 0 || data.topik.stabilitas_seed?.length > 0) && (
                 <>
-                  <p>Model {data.topik.model_embedding} · K={data.topik.k} · silhouette {fmt(data.topik.silhouette_cosine, 4)} · ARI antar-seed {fmt(data.topik.ari_rata_rata, 4)}</p>
-                  <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#FA8617" />
-                  <DataTable rows={data.topik.profil} columns={[
-                    { key: 'cluster', label: 'Cluster' }, { key: 'nama_topik', label: 'Topik (interpretasi)' },
-                    { key: 'jumlah_komentar', label: 'Komentar' }, { key: 'persen', label: '%', render: (r) => `${fmt(r.persen, 1)}%` },
-                    { key: 'rata_skor_isian', label: 'Rata skor', render: (r) => fmt(r.rata_skor_isian) },
-                    { key: 'kata_kunci', label: 'Kata kunci' }]} />
-                  {Object.entries(data.topik.representatif || {}).map(([c, texts]) => (
-                    <div key={c}><h3>Representatif cluster {c}</h3>
-                      {texts.map((t, i) => <p key={i} className="finding">“{t}”</p>)}</div>
-                  ))}
+                  {data.topik.sensitivitas_k?.length > 0 && (
+                    <Section title="Uji sensitivitas jumlah cluster (K)" note="Membandingkan hasil untuk beberapa jumlah cluster. K yang dipakai adalah yang ditetapkan di awal (ditandai 'ya'), bukan dipilih otomatis dari silhouette tertinggi.">
+                      <DataTable rows={data.topik.sensitivitas_k} columns={[
+                        { key: 'K', label: 'K' },
+                        { key: 'silhouette_cosine', label: 'Silhouette cosine', render: (r) => fmt(r.silhouette_cosine, 4) },
+                        { key: 'cluster_terkecil', label: 'Cluster terkecil' },
+                        { key: 'cluster_terbesar', label: 'Cluster terbesar' },
+                        { key: 'status', label: 'Status' },
+                        { key: 'dipakai', label: 'Dipakai' }]} />
+                    </Section>
+                  )}
+                  {data.topik.stabilitas_seed?.length > 0 && (
+                    <Section title="Stabilitas antar-seed" note="ARI mendekati 1 menunjukkan pengelompokan stabil antar-seed. Rata-rata ARI ditampilkan pada ringkasan di atas.">
+                      <DataTable rows={data.topik.stabilitas_seed} columns={[
+                        { key: 'seed_uji', label: 'Seed uji' },
+                        { key: 'ARI_terhadap_model_final', label: 'ARI terhadap model final', render: (r) => fmt(r.ARI_terhadap_model_final, 4) },
+                        { key: 'silhouette_cosine', label: 'Silhouette cosine', render: (r) => fmt(r.silhouette_cosine, 4) }]} />
+                    </Section>
+                  )}
                 </>
               )}
-            </Section>
+            </>
           )}
 
           <footer className="muted small">
