@@ -649,10 +649,16 @@ export default function App() {
                       { key: 'rata_skor_isian', label: 'Rata skor', render: (r) => fmt(r.rata_skor_isian) },
                       { key: 'persen_skor_di_bawah_sangat_baik', label: '% skor di bawah Sangat Baik', render: (r) => `${fmt(r.persen_skor_di_bawah_sangat_baik, 1)}%` },
                       { key: 'kata_kunci', label: 'Kata kunci' }]} />
-                    {Object.entries(data.topik.representatif || {}).map(([c, texts]) => (
-                      <div key={c}><h3>Representatif cluster {c}</h3>
-                        {texts.map((t, i) => <p key={i} className="finding">“{t}”</p>)}</div>
-                    ))}
+                    {Object.keys(data.topik.representatif || {}).length > 0 && (
+                      <p className="muted small">Tiga komentar terdekat dengan pusat setiap cluster.</p>
+                    )}
+                    {Object.entries(data.topik.representatif || {}).map(([c, texts]) => {
+                      const nama = (data.topik.profil || []).find((p) => String(p.cluster) === String(c))?.nama_topik;
+                      return (
+                        <div key={c}><h3>Representatif cluster {c}{nama ? ` — ${nama}` : ''}</h3>
+                          {texts.map((t, i) => <p key={i} className="finding">“{t}”</p>)}</div>
+                      );
+                    })}
                   </>
                 )}
               </Section>

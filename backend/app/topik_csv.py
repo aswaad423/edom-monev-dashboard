@@ -16,6 +16,7 @@ NAMA_FILE = {
     "sensitivitas": "topik_sensitivitas_k.csv",
     "stabilitas": "topik_stabilitas_seed.csv",
     "evaluasi": "evaluasi_model.csv",
+    "representatif": "topik_komentar_representatif.csv",
 }
 _BATAS_SILHOUETTE_KASAR = 0.25
 _CATATAN_KASAR = (
@@ -106,6 +107,7 @@ def _kosong(status, alasan):
         "ari_rata_rata": None,
         "profil": [],
         "representatif": {},
+        "representatif_rows": [],
         "sensitivitas_k": [],
         "stabilitas_seed": [],
         "evaluasi_model": None,
@@ -123,7 +125,8 @@ def load_topik_csv():
             "topik_profil.csv, topik_sensitivitas_k.csv, topik_stabilitas_seed.csv, "
             "dan evaluasi_model.csv di folder data/ (atau atur env TOPIK_DATA_DIR).",
         )
-    hilang = [nama for nama in NAMA_FILE.values() if not (folder / nama).is_file()]
+    wajib = [NAMA_FILE[k] for k in ("profil", "sensitivitas", "stabilitas", "evaluasi")]
+    hilang = [nama for nama in wajib if not (folder / nama).is_file()]
     if hilang:
         return _kosong("failed", "Berkas CSV topik belum lengkap: " + ", ".join(hilang))
     try:
@@ -147,6 +150,13 @@ def load_topik_csv():
             int_cols=["k", "seed", "jumlah_komentar"],
             float_cols=["silhouette_cosine", "ari_rata_rata_antar_seed"],
         )
+        representatif_rows = []
+        path_rep = folder / NAMA_FILE["representatif"]
+        if path_rep.is_file():
+            representatif_rows = _records(
+                _baca_csv(path_rep),
+                int_cols=["cluster", "peringkat"],
+            )
     except Exception as e:  # CSV rusak tidak boleh menjatuhkan analisis inti
         return _kosong("failed", f"CSV hasil topik tidak dapat dibaca: {e}")
 
@@ -155,6 +165,17 @@ def load_topik_csv():
     evaluasi = evaluasi_rows[0] if evaluasi_rows else {}
     profil.sort(key=lambda r: (r.get("cluster") is None, r.get("cluster") or 0))
     sensitivitas.sort(key=lambda r: (r.get("K") is None, r.get("K") or 0))
+    representatif_rows.sort(key=lambda r: (
+        r.get("cluster") is None, r.get("cluster") or 0,
+        r.get("peringkat") is None, r.get("peringkat") or 0,
+    ))
+    representatif = {}
+    for row in representatif_rows:
+        c = row.get("cluster")
+        teks = row.get("komentar")
+        if c is None or teks is None or str(teks).strip() == "":
+            continue
+        representatif.setdefault(str(int(c)), []).append(str(teks).strip())
 
     k = evaluasi.get("k")
     if k is None:
@@ -199,7 +220,8 @@ def load_topik_csv():
         "silhouette_cosine": silhouette,
         "ari_rata_rata": ari,
         "profil": profil,
-        "representatif": {},
+        "representatif": representatif,
+        "representatif_rows": representatif_rows,
         "sensitivitas_k": sensitivitas,
         "stabilitas_seed": stabilitas,
         "evaluasi_model": evaluasi_lengkap,

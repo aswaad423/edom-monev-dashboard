@@ -81,6 +81,7 @@ menghitung ulang MPNet di server:
 - `data/topik_sensitivitas_k.csv` — uji sensitivitas jumlah cluster K
 - `data/topik_stabilitas_seed.csv` — stabilitas antar-seed (ARI)
 - `data/evaluasi_model.csv` — ringkasan model, silhouette cosine, rata-rata ARI
+- `data/topik_komentar_representatif.csv` (opsional) — tiga komentar representatif per topik
 
 Keempat berkas ikut tersalin ke image Docker (`COPY data ./data`) dan bisa
 diarahkan lewat env `TOPIK_DATA_DIR`. Hasil notebook: 4 topik berukuran

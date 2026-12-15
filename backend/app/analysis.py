@@ -160,6 +160,7 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
                                                if c in df_kom]].copy()
         tables["topik_sensitivitas_k"] = pd.DataFrame(topik.get("sensitivitas_k", []))
         tables["topik_stabilitas_seed"] = pd.DataFrame(topik.get("stabilitas_seed", []))
+        tables["topik_komentar_representatif"] = pd.DataFrame(topik.get("representatif_rows", []))
         tables["evaluasi_model"] = eval_model
     if rel.get("q16"):
         tables["kepuasan_umum_q16"] = pd.DataFrame([rel["q16"]])
