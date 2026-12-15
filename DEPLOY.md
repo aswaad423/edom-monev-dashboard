@@ -5,9 +5,8 @@ Kode sudah siap: satu `Dockerfile` (build React → diserve FastAPI), app bind
 (`backend/app/main.py:49`). Tinggal sambungkan repo — langkah login/klik
 akun hanya bisa dilakukan pemilik akun.
 
-> **Catatan privasi.** Notebook dan dataset MONEV mentah berisi data
-> mahasiswa/dosen sehingga tidak disertakan di repo publik ini. File `.ipynb`
-> sudah diabaikan lewat `.gitignore`; jangan commit data pribadi.
+> **Catatan privasi.** Notebook dan dataset MONEV berisi data mahasiswa/dosen;
+> repo saat ini publik, jadi perlakukan isi notebook dan data dengan hati-hati.
 
 ## Opsi A — Render (gratis, ada `render.yaml`)
 

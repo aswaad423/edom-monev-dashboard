@@ -13,7 +13,7 @@ Web app dari notebook `EDOM_Monev_Analysis_Revisi (3).ipynb`: unggah dataset MON
 | `frontend/` | React + Vite: upload, dashboard 6 tab, grafik CI/batang, tabel, unduh hasil |
 | `Dockerfile` | Build frontend → disajikan FastAPI dalam satu image |
 
-Notebook asli dan dataset MONEV mentah tidak disertakan di repo publik ini karena memuat data pribadi; `*.ipynb` diabaikan lewat `.gitignore`.
+Notebook asli tetap di folder ini sebagai referensi; tidak diubah.
 
 ## Jalan lokal (tanpa Docker)
 

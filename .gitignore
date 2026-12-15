@@ -6,5 +6,4 @@ frontend/dist/
 *.xlsx
 !frontend/*.html
 .env
-*.ipynb
 laporan_EDOM_*.xlsx
