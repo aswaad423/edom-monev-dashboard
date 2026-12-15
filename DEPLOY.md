@@ -5,12 +5,13 @@ Kode sudah siap: satu `Dockerfile` (build React → diserve FastAPI), app bind
 (`backend/app/main.py:49`). Tinggal sambungkan repo — langkah login/klik
 akun hanya bisa dilakukan pemilik akun.
 
-> **Buat repo GitHub PRIVATE.** Notebook dan dataset MONEV berisi data
-> mahasiswa/dosen. Jangan jadikan repo publik sebelum file `.ipynb` dikeluarkan.
+> **Catatan privasi.** Notebook dan dataset MONEV mentah berisi data
+> mahasiswa/dosen sehingga tidak disertakan di repo publik ini. File `.ipynb`
+> sudah diabaikan lewat `.gitignore`; jangan commit data pribadi.
 
 ## Opsi A — Render (gratis, ada `render.yaml`)
 
-1. Push folder ini ke GitHub (repo private).
+1. Push folder ini ke GitHub (repo publik atau private sesuai kebutuhan).
 2. Buka https://dashboard.render.com → **New → Blueprint**.
 3. Pilih repo ini → Render membaca `render.yaml` (service `edom-monev-dashboard`,
    runtime Docker, plan free, health check `/api/health`) → **Apply**.
@@ -23,7 +24,7 @@ tidak terpasang secara default.
 
 ## Opsi B — Railway (ada `railway.toml`)
 
-1. Push folder ini ke GitHub (repo private).
+1. Push folder ini ke GitHub (repo publik atau private sesuai kebutuhan).
 2. Buka https://railway.app → **New Project → Deploy from GitHub repo**.
 3. Pilih repo ini. Railway membaca `railway.toml` + `Dockerfile`, port dari env `PORT` otomatis.
 4. Di service → **Settings → Networking → Generate Domain**, buka domain yang diberikan.
