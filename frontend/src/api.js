@@ -41,6 +41,12 @@ export async function gantiSemester(jobId, semester) {
   return parse(await fetch(`${BASE}/api/jobs/${jobId}/semester`, { method: 'POST', body: fd }));
 }
 
+export async function tetapkanSemester(jobId, semester) {
+  const fd = new FormData();
+  fd.append('semester', semester);
+  return parse(await fetch(`${BASE}/api/jobs/${jobId}/tetapkan-semester`, { method: 'POST', body: fd }));
+}
+
 export async function generateLaporan(jobId) {
   const fd = new FormData();
   return parse(await fetch(`${BASE}/api/jobs/${jobId}/laporan-ai`, { method: 'POST', body: fd }));

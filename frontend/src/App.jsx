@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { analyzeDemo, analyzeFiles, exportUrl, gantiSemester, generateLaporan, getHealth, sampleCsvUrl } from './api';
+import { analyzeDemo, analyzeFiles, exportUrl, gantiSemester, generateLaporan, getHealth, sampleCsvUrl, tetapkanSemester } from './api';
 import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
 const TABS = ['Ringkasan', 'Aspek & Dimensi', 'Per MK / Dosen / Kelas', 'Komentar & Temuan', 'Kualitas & Validasi', 'Topik Komentar', 'Laporan AI'];
+const TAHUN_AJARAN = [];
+for (let th = 2027; th >= 2022; th -= 1) {
+  TAHUN_AJARAN.push({ value: `${th}1`, label: `${th}1 — ${th} Semester 1` });
+  TAHUN_AJARAN.push({ value: `${th}2`, label: `${th}2 — ${th} Semester 2` });
+}
 // Tab tujuan ketika kartu Sorotan Utama diklik (urutan sama dengan kartu di buatSorotan).
 const SOROTAN_TAB = ['Aspek & Dimensi', 'Aspek & Dimensi', 'Ringkasan', 'Komentar & Temuan', 'Komentar & Temuan', 'Aspek & Dimensi'];
 
@@ -69,6 +74,17 @@ export default function App() {
       setData(res); setLaporanAI(null);
     } catch (e) {
       setError(e.message || 'Gagal memuat data semester/tahun ajaran yang dipilih.');
+    } finally { setSemesterLoading(false); }
+  }
+
+  async function tetapkanTahunAjaran(nilai) {
+    if (!data) return;
+    setSemesterLoading(true); setError('');
+    try {
+      const res = await tetapkanSemester(data.job_id, nilai);
+      setData(res); setLaporanAI(null);
+    } catch (e) {
+      setError(e.message || 'Gagal menetapkan tahun ajaran pada data.');
     } finally { setSemesterLoading(false); }
   }
 
@@ -216,11 +232,13 @@ export default function App() {
               {files.map((f, i) => (
                 <label key={`${f.name}-${i}`} className="file-semester-row">
                   <span title={f.name}>{f.name}</span>
-                  <input type="text" placeholder="mis. 20252 atau 2025-2"
-                    value={fileSemesters[i] || ''}
+                  <select value={fileSemesters[i] || ''}
                     onChange={(e) => {
                       const next = [...fileSemesters]; next[i] = e.target.value; setFileSemesters(next);
-                    }} />
+                    }}>
+                    <option value="">— Pilih tahun ajaran —</option>
+                    {TAHUN_AJARAN.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
                 </label>
               ))}
             </div>
@@ -386,8 +404,11 @@ export default function App() {
             </div>
             <div className="semester-kontrol">
               {semesterInfo.options.length === 0 ? (
-                <select id="pilih-semester" disabled title="Belum ada kolom Semester/Tahun Ajaran pada data">
-                  <option value="">Belum ada data semester</option>
+                <select id="pilih-semester" value="" disabled={semesterLoading}
+                  title="Pilih tahun ajaran untuk menandai data ini"
+                  onChange={(e) => tetapkanTahunAjaran(e.target.value)}>
+                  <option value="">Pilih tahun ajaran…</option>
+                  {TAHUN_AJARAN.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               ) : (
                 <select id="pilih-semester" value={semesterInfo.active || ''} disabled={semesterLoading}
@@ -401,8 +422,8 @@ export default function App() {
             </div>
             {semesterInfo.options.length === 0 && (
               <p className="muted small semester-kosong">
-                Daftar semester masih kosong karena berkas ini belum memuat kolom Semester/Tahun Ajaran
-                (atau nilainya belum terisi). Menu akan terisi otomatis begitu data semester tersedia.
+                Berkas ini belum memuat kolom Semester/Tahun Ajaran. Pilih tahun ajaran pada dropdown di atas
+                untuk menandai data ini (mis. 20252 untuk 2025-2), lalu hasil akan dihitung ulang dengan semester tersebut.
               </p>
             )}
             {error && <p className="error">{error}</p>}

@@ -19,7 +19,7 @@ from .demo import demo_dataframe
 from .export import build_csv, build_excel
 from .pdf_report import markdown_ke_pdf
 from .prep import (AnalysisError, daftar_semester, filter_semester, label_semester_berkas,
-                   load_dataframe)
+                   load_dataframe, normalisasi_semester)
 from .topik_csv import load_topik_csv
 
 MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "10"))
@@ -200,6 +200,17 @@ def buat_laporan_ai(job_id: str):
     hasil = generate_laporan(job["payload"])
     job["laporan_ai"] = hasil
     return hasil
+
+
+@app.post("/api/jobs/{job_id}/tetapkan-semester")
+def tetapkan_semester(job_id: str, semester: str = Form("")):
+    """Beri label tahun ajaran pada data yang belum punya kolom Semester, lalu hitung ulang."""
+    s = normalisasi_semester(semester)
+    if not s:
+        raise HTTPException(status_code=422, detail="Pilih tahun ajaran/semester terlebih dahulu.")
+    job = _job(job_id)
+    raw = label_semester_berkas(job["raw"].copy(), s)
+    return _run(raw, job["cfg"], filename=job["filename"], is_demo=job["is_demo"], semester=s)
 
 
 @app.get("/api/jobs/{job_id}/export/laporan-ai")

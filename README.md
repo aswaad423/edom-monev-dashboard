@@ -74,6 +74,7 @@ Bila berkas belum punya kolom Semester/Tahun Ajaran, isi label semester per berk
 | `POST /api/jobs/{id}/laporan-ai` | Buat laporan naratif AI dari hasil analisis (fallback template lokal bila API key belum diatur) |
 | `GET /api/jobs/{id}/export/laporan-ai` | Unduh laporan naratif `.md` |
 | `GET /api/jobs/{id}/export/laporan-ai-pdf` | Unduh laporan naratif `.pdf` |
+| `POST /api/jobs/{id}/tetapkan-semester` | Beri label tahun ajaran pada data tanpa kolom Semester lalu hitung ulang |
 
 ## Laporan AI (opsional)
 
