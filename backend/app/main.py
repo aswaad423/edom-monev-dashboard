@@ -18,7 +18,8 @@ from .config import AnalysisConfig
 from .demo import demo_dataframe
 from .export import build_csv, build_excel
 from .pdf_report import markdown_ke_pdf
-from .prep import AnalysisError, daftar_semester, filter_semester, load_dataframe
+from .prep import (AnalysisError, daftar_semester, filter_semester, label_semester_berkas,
+                   load_dataframe)
 from .topik_csv import load_topik_csv
 
 MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "10"))
@@ -95,6 +96,7 @@ def analyze(
     hapus_isian_ganda: bool = Form(True),
     enable_clustering: bool = Form(False),
     semester: str = Form(""),
+    semester_berkas: str = Form(""),
 ):
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in (".csv", ".xlsx", ".xls"):
@@ -108,6 +110,7 @@ def analyze(
         raw = load_dataframe(data, file.filename or "data")
     except AnalysisError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    raw = label_semester_berkas(raw, semester_berkas)
     cfg = AnalysisConfig(seed=seed, k_topik=k_topik, min_isian=min_isian,
                          n_boot=max(100, min(n_boot, 5000)), batas_kelengkapan=batas_kelengkapan,
                          hapus_isian_ganda=hapus_isian_ganda, enable_clustering=enable_clustering)
@@ -126,13 +129,14 @@ def analyze_banyak(
     hapus_isian_ganda: bool = Form(True),
     enable_clustering: bool = Form(False),
     semester: str = Form(""),
+    semester_berkas: list[str] = Form([]),
 ):
     """Gabungkan beberapa berkas CSV/Excel (mis. antar-semester) lalu analisis bersama."""
     if not files:
         raise HTTPException(status_code=422, detail="Pilih minimal satu berkas.")
     frames, nama_berkas = [], []
     total = 0
-    for f in files:
+    for idx, f in enumerate(files):
         ext = os.path.splitext(f.filename or "")[1].lower()
         if ext not in (".csv", ".xlsx", ".xls"):
             raise HTTPException(status_code=422, detail=f"Format file '{f.filename}' harus .csv, .xlsx, atau .xls.")
@@ -145,9 +149,11 @@ def analyze_banyak(
         if total > MAX_UPLOAD_MB * 1024 * 1024 * max(len(files), 1):
             raise HTTPException(status_code=413, detail=f"Total ukuran berkas melebihi {MAX_UPLOAD_MB} MB per file.")
         try:
-            frames.append(load_dataframe(data, f.filename or "data"))
+            frame = load_dataframe(data, f.filename or "data")
         except AnalysisError as e:
             raise HTTPException(status_code=422, detail=f"{f.filename}: {e}") from e
+        label_sem = semester_berkas[idx] if idx < len(semester_berkas) else ""
+        frames.append(label_semester_berkas(frame, label_sem))
         nama_berkas.append(f.filename or "data")
     raw = pd.concat(frames, ignore_index=True, sort=False)
     cfg = AnalysisConfig(seed=seed, k_topik=k_topik, min_isian=min_isian,

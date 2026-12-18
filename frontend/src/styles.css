@@ -279,3 +279,9 @@ table thead th { background: #E4DBF3; }
 .ai-report ul { margin: 6px 0 10px; padding-left: 22px; }
 .ai-report blockquote { margin: 8px 0; padding: 6px 12px; border-left: 4px solid var(--warn); background: #fff7ea; }
 .ai-report .table-wrap { margin: 10px 0; }
+
+/* ---- Label semester per berkas ---- */
+.file-semesters { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; width: 100%; text-align: left; }
+.file-semester-row { display: grid; grid-template-columns: 1fr 130px; gap: 8px; align-items: center; font-size: .82rem; }
+.file-semester-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-semester-row input { padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; font-size: .85rem; }

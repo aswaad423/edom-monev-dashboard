@@ -56,6 +56,8 @@ dan memberi env `PORT` (sudah dipakai di CMD).
 
 Kolom seperti notebook: `No, NIM, Nama, MK, Dosen, Q1..Q15, Komentar & Saran (*Wajib), Rata-rata, Predikat`
 (Q16 dan kolom Semester/Rata-rata/Predikat opsional — bila tidak ada, bagian terkait dilewati).
+Bila berkas belum punya kolom Semester/Tahun Ajaran, isi label semester per berkas di UI
+(mis. `2025-2` otomatis dinormalkan menjadi `20252`); beberapa berkas bisa diunggah sekaligus.
 
 ## API
 

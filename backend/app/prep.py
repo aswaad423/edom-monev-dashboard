@@ -39,6 +39,29 @@ def load_dataframe(data: bytes, filename: str) -> pd.DataFrame:
 POLA_KOLOM_SEMESTER = r"semester|tahun\s*akademik|tahun\s*ajaran|periode"
 
 
+def normalisasi_semester(nilai) -> str:
+    """'2025-2' / '2025/2' -> '20252'; nilai lain dibiarkan apa adanya."""
+    s = str(nilai or "").strip()
+    if not s:
+        return ""
+    m = re.fullmatch(r"(\d{4})\s*[-/.\s]\s*([12])", s)
+    return f"{m.group(1)}{m.group(2)}" if m else s
+
+
+def label_semester_berkas(frame: pd.DataFrame, label) -> pd.DataFrame:
+    """Isi kolom Semester dari input pengguna bila kolom belum ada / masih kosong."""
+    label = normalisasi_semester(label)
+    if not label:
+        return frame
+    c = kolom_semester(frame)
+    if not c:
+        frame["Semester"] = label
+        return frame
+    kosong = frame[c].fillna("").astype(str).str.strip().str.lower().isin(["", "nan", "none", "null"])
+    frame.loc[kosong, c] = label
+    return frame
+
+
 def kolom_semester(raw: pd.DataFrame):
     """Nama kolom semester/tahun ajaran/periode bila ada."""
     return next((c for c in raw.columns if re.search(POLA_KOLOM_SEMESTER, str(c), re.I)), None)

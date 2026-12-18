@@ -19,9 +19,12 @@ export async function analyzeFile(file, opts) {
   return parse(await fetch(`${BASE}/api/analyze`, { method: 'POST', body: fd }));
 }
 
-export async function analyzeFiles(files, opts) {
+export async function analyzeFiles(files, opts, fileSemesters = []) {
   const fd = new FormData();
-  files.forEach((f) => fd.append('files', f));
+  files.forEach((f, i) => {
+    fd.append('files', f);
+    fd.append('semester_berkas', fileSemesters[i] || '');
+  });
   Object.entries(opts).forEach(([k, v]) => fd.append(k, String(v)));
   return parse(await fetch(`${BASE}/api/analyze-banyak`, { method: 'POST', body: fd }));
 }

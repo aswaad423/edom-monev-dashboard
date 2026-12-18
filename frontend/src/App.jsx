@@ -23,6 +23,7 @@ const kelCols = (nameKey, nameLabel, withRank = true) => [
 
 export default function App() {
   const [files, setFiles] = useState([]);
+  const [fileSemesters, setFileSemesters] = useState([]);
   const [opts, setOpts] = useState({ min_isian: 5, n_boot: 1000, hapus_isian_ganda: true, enable_clustering: false });
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -198,7 +199,10 @@ export default function App() {
             hasilnya membuka di halaman berikutnya.</p>
           <label className="btn btn-pilih">
             <input ref={fileRef} type="file" className="sr-only" accept=".csv,.xlsx,.xls" multiple
-              onChange={(e) => setFiles(Array.from(e.target.files || []))} />
+              onChange={(e) => {
+                const list = Array.from(e.target.files || []);
+                setFiles(list); setFileSemesters(list.map(() => ''));
+              }} />
             Pilih File (.csv / .xlsx)…
           </label>
           <span className="nama-file">
@@ -206,11 +210,26 @@ export default function App() {
               ? `Terpilih (${files.length}): ${files.map((f) => f.name).join(', ')}`
               : 'Belum ada berkas yang dipilih'}
           </span>
+          {files.length > 0 && (
+            <div className="file-semesters">
+              <span className="muted small">Tahun ajaran/semester tiap berkas (opsional — isi bila berkas belum punya kolom Semester):</span>
+              {files.map((f, i) => (
+                <label key={`${f.name}-${i}`} className="file-semester-row">
+                  <span title={f.name}>{f.name}</span>
+                  <input type="text" placeholder="mis. 20252 atau 2025-2"
+                    value={fileSemesters[i] || ''}
+                    onChange={(e) => {
+                      const next = [...fileSemesters]; next[i] = e.target.value; setFileSemesters(next);
+                    }} />
+                </label>
+              ))}
+            </div>
+          )}
           <button className="btn-aksi primary" disabled={loading || files.length === 0}
-            onClick={() => run(() => analyzeFiles(files, opts))}>
+            onClick={() => run(() => analyzeFiles(files, opts, fileSemesters))}>
             {loading ? 'Menganalisis…' : files.length > 1 ? `Analisis ${files.length} File` : 'Analisis File'}
           </button>
-          <span className="pilihan-hint">Boleh pilih lebih dari satu file. Pastikan kolom Semester/Tahun Ajaran terisi (mis. 20252, 20261) agar menu semester muncul.</span>
+          <span className="pilihan-hint">Boleh pilih lebih dari satu file. Isi tahun ajaran/semester per berkas bila kolom Semester belum ada (mis. 2025-2 akan disimpan sebagai 20252).</span>
         </article>
 
         <article className="pilihan pilihan-amber">
