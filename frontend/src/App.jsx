@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { analyzeDemo, analyzeFile, exportUrl, gantiSemester, getHealth, sampleCsvUrl } from './api';
+import { analyzeDemo, analyzeFile, exportUrl, gantiSemester, generateLaporan, getHealth, sampleCsvUrl } from './api';
 import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
-const TABS = ['Ringkasan', 'Aspek & Dimensi', 'Per MK / Dosen / Kelas', 'Komentar & Temuan', 'Kualitas & Validasi', 'Topik Komentar'];
+const TABS = ['Ringkasan', 'Aspek & Dimensi', 'Per MK / Dosen / Kelas', 'Komentar & Temuan', 'Kualitas & Validasi', 'Topik Komentar', 'Laporan AI'];
 // Tab tujuan ketika kartu Sorotan Utama diklik (urutan sama dengan kartu di buatSorotan).
 const SOROTAN_TAB = ['Aspek & Dimensi', 'Aspek & Dimensi', 'Ringkasan', 'Komentar & Temuan', 'Komentar & Temuan', 'Aspek & Dimensi'];
 
@@ -27,6 +27,8 @@ export default function App() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [semesterLoading, setSemesterLoading] = useState(false);
+  const [laporanAI, setLaporanAI] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
   const [error, setError] = useState('');
   const [tab, setTab] = useState(TABS[0]);
   const [health, setHealth] = useState(null);
@@ -49,7 +51,7 @@ export default function App() {
     setLoading(true); setError('');
     try {
       const res = await fn();
-      setData(res); setTab(TABS[0]);
+      setData(res); setLaporanAI(null); setTab(TABS[0]);
       // Berpindah ke halaman hasil begitu analisis selesai.
       keHalamanHasil();
     } catch (e) {
@@ -63,10 +65,21 @@ export default function App() {
     setSemesterLoading(true); setError('');
     try {
       const res = await gantiSemester(data.job_id, nilai);
-      setData(res);
+      setData(res); setLaporanAI(null);
     } catch (e) {
       setError(e.message || 'Gagal memuat data semester/tahun ajaran yang dipilih.');
     } finally { setSemesterLoading(false); }
+  }
+
+  async function buatLaporanAI() {
+    if (!data) return;
+    setAiLoading(true); setError('');
+    try {
+      const res = await generateLaporan(data.job_id);
+      setLaporanAI(res);
+    } catch (e) {
+      setError(e.message || 'Laporan AI belum berhasil dibuat. Coba lagi.');
+    } finally { setAiLoading(false); }
   }
 
   const ov = data?.overview;
@@ -760,6 +773,46 @@ export default function App() {
             </>
           )}
 
+          {tab === 'Laporan AI' && (
+            <>
+              <Section tone="soft" title="Generate Laporan dengan AI"
+                note="Laporan naratif disusun dari data agregat hasil analisis (tanpa NIM/nama mahasiswa). Bila API key AI belum diatur di server, laporan tetap dibuat otomatis dengan template lokal. Selalu periksa kembali angka dan narasinya sebelum dibagikan.">
+                <div className="ai-status">
+                  {health?.ai?.available ? (
+                    <span className="badge ok">AI aktif · {health.ai.provider} · {health.ai.model}</span>
+                  ) : (
+                    <span className="badge warn">Mode lokal (template data) — API key AI belum diatur</span>
+                  )}
+                </div>
+                <div className="actions" style={{ marginTop: 12 }}>
+                  <button className="primary" disabled={aiLoading} onClick={buatLaporanAI}>
+                    {aiLoading ? 'Menyusun laporan…' : laporanAI ? 'Generate Ulang Laporan' : 'Generate Laporan AI'}
+                  </button>
+                  {laporanAI && (
+                    <a className="btn" href={exportUrl(data.job_id, 'laporan-ai')}>Unduh Laporan (.md)</a>
+                  )}
+                  {laporanAI && (
+                    <button onClick={() => navigator.clipboard?.writeText(laporanAI.laporan || '')}>Salin Teks</button>
+                  )}
+                </div>
+                {error && <p className="error">{error}</p>}
+                {laporanAI && (
+                  <>
+                    <p className="muted small">
+                      Sumber: <b>{laporanAI.provider === 'lokal' ? 'template lokal' : `AI (${laporanAI.provider})`}</b>
+                      {laporanAI.model ? ` · model ${laporanAI.model}` : ''}
+                      {laporanAI.catatan ? ` — ${laporanAI.catatan}` : ''}
+                    </p>
+                    <LaporanAIView text={laporanAI.laporan} />
+                  </>
+                )}
+                {!laporanAI && !aiLoading && (
+                  <p className="muted">Belum ada laporan. Klik <b>Generate Laporan AI</b> untuk membuat ringkasan naratif dari hasil analisis di periode yang sedang dipilih.</p>
+                )}
+              </Section>
+            </>
+          )}
+
           <footer className="muted small">
             Catatan terakhir: peringkat dosen dihitung dari rata-rata hasil kuisioner dan hanya sebagai bahan pembinaan/evaluasi internal, bukan penilaian kinerja menyeluruh.
             Deteksi keluhan dan saran memakai aturan kata dan masih perlu dibaca manusia sebelum dipakai mengambil keputusan.
@@ -808,6 +861,55 @@ function buatSorotan(d) {
   ].filter(Boolean);
   cards.kesimpulan = kesimpulan;
   return cards;
+}
+
+function inlineMarkdown(s) {
+  return String(s ?? '').split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
+    p.startsWith('**') && p.endsWith('**') ? <strong key={i}>{p.slice(2, -2)}</strong> : p);
+}
+
+function LaporanAIView({ text }) {
+  const lines = String(text || '').split(/\r?\n/);
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const trim = line.trim();
+    if (!trim) { i += 1; continue; }
+    if (trim.startsWith('|')) {
+      const blok = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) { blok.push(lines[i].trim()); i += 1; }
+      const rows = blok.map((b) => b.split('|').slice(1, -1).map((c) => c.trim()))
+        .filter((r) => !r.every((c) => /^[-: ]+$/.test(c)));
+      if (rows.length) {
+        out.push(
+          <div className="table-wrap" key={`t${out.length}`}>
+            <table>
+              <thead><tr>{rows[0].map((c, j) => <th key={j}>{inlineMarkdown(c)}</th>)}</tr></thead>
+              <tbody>{rows.slice(1).map((r, ri) => (
+                <tr key={ri}>{r.map((c, j) => <td key={j}>{inlineMarkdown(c)}</td>)}</tr>
+              ))}</tbody>
+            </table>
+          </div>
+        );
+      }
+      continue;
+    }
+    if (trim.startsWith('- ')) {
+      const items = [];
+      while (i < lines.length && lines[i].trim().startsWith('- ')) {
+        items.push(lines[i].trim().slice(2)); i += 1;
+      }
+      out.push(<ul key={`u${out.length}`}>{items.map((it, j) => <li key={j}>{inlineMarkdown(it)}</li>)}</ul>);
+      continue;
+    }
+    if (trim.startsWith('### ')) { out.push(<h4 key={`h4${out.length}`}>{inlineMarkdown(trim.slice(4))}</h4>); i += 1; continue; }
+    if (trim.startsWith('## ')) { out.push(<h3 key={`h3${out.length}`}>{inlineMarkdown(trim.slice(3))}</h3>); i += 1; continue; }
+    if (trim.startsWith('# ')) { out.push(<h2 key={`h2${out.length}`}>{inlineMarkdown(trim.slice(2))}</h2>); i += 1; continue; }
+    if (trim.startsWith('> ')) { out.push(<blockquote key={`q${out.length}`}>{inlineMarkdown(trim.slice(2))}</blockquote>); i += 1; continue; }
+    out.push(<p key={`p${out.length}`}>{inlineMarkdown(trim)}</p>); i += 1;
+  }
+  return <div className="ai-report">{out}</div>;
 }
 
 function PerMkDosen({ rows, mkList }) {

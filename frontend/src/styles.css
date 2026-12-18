@@ -268,3 +268,14 @@ table thead th { background: #E4DBF3; }
 .semester-kontrol { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .semester-kontrol select, .semester-bar select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: .92rem; min-width: 180px; }
 .semester-kosong { flex-basis: 100%; margin: 0; }
+
+/* ---- Laporan AI ---- */
+.ai-status { margin: 4px 0 2px; }
+.ai-report { background: #fbfafc; border: 1px solid var(--line); border-radius: 9px; padding: 16px 20px; margin-top: 12px; line-height: 1.65; }
+.ai-report h2 { margin-top: 4px; }
+.ai-report h3 { margin-top: 18px; color: var(--accent); }
+.ai-report h4 { margin: 12px 0 4px; }
+.ai-report p { margin: 6px 0; }
+.ai-report ul { margin: 6px 0 10px; padding-left: 22px; }
+.ai-report blockquote { margin: 8px 0; padding: 6px 12px; border-left: 4px solid var(--warn); background: #fff7ea; }
+.ai-report .table-wrap { margin: 10px 0; }

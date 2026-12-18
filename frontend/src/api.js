@@ -31,6 +31,11 @@ export async function gantiSemester(jobId, semester) {
   return parse(await fetch(`${BASE}/api/jobs/${jobId}/semester`, { method: 'POST', body: fd }));
 }
 
+export async function generateLaporan(jobId) {
+  const fd = new FormData();
+  return parse(await fetch(`${BASE}/api/jobs/${jobId}/laporan-ai`, { method: 'POST', body: fd }));
+}
+
 export async function getHealth() {
   return parse(await fetch(`${BASE}/api/health`));
 }

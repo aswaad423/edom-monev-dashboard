@@ -47,3 +47,4 @@ baru coba **Analisis File** dengan CSV/XLSX MONEV Anda.
 - Hasil ekspor disimpan di memori (±1 jam): restart server = job lama hilang, upload ulang.
 - Satu instance cukup untuk demo/internal; untuk banyak pengguna perlu storage persisten.
 - Clustering MPNet tidak termasuk image default (`backend/requirements-optional.txt`).
+- Laporan AI memakai env `GEMINI_API_KEY` atau `OPENAI_API_KEY`/`AI_API_KEY` (opsional); tanpa itu laporan memakai template lokal.

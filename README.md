@@ -68,6 +68,20 @@ Kolom seperti notebook: `No, NIM, Nama, MK, Dosen, Q1..Q15, Komentar & Saran (*W
 | `GET /api/jobs/{id}/export/excel` | `laporan_EDOM.xlsx` (multi-sheet) |
 | `GET /api/jobs/{id}/export/ringkasan` | `ringkasan_akhir.txt` |
 | `GET /api/jobs/{id}/export/csv/{tabel}` | CSV per tabel, mis. `hasil_per_aspek` |
+| `POST /api/jobs/{id}/laporan-ai` | Buat laporan naratif AI dari hasil analisis (fallback template lokal bila API key belum diatur) |
+| `GET /api/jobs/{id}/export/laporan-ai` | Unduh laporan naratif `.md` |
+
+## Laporan AI (opsional)
+
+Tab **Laporan AI** membuat laporan naratif dari data agregat hasil analisis.
+Atur salah satu env berikut di server (mis. Railway/Render) untuk mengaktifkan AI:
+
+- `GEMINI_API_KEY` — memakai Google Gemini (model default `gemini-2.5-flash`)
+- `OPENAI_API_KEY` atau `AI_API_KEY` — memakai endpoint OpenAI-compatible (default `https://api.openai.com/v1`, model `gpt-4o-mini`)
+- Opsional: `AI_MODEL`, `AI_BASE_URL`, `GEMINI_MODEL`, `OPENAI_MODEL`
+
+Tanpa API key, fitur tetap berjalan dalam mode template lokal dari angka hasil analisis.
+Data yang dikirim ke AI hanya agregat (tanpa NIM/nama mahasiswa).
 
 Hasil analisis disimpan di memori server (±1 jam, env `JOB_TTL_DETIK`) hanya
 untuk keperluan unduh ekspor. Batas ukuran upload: env `MAX_UPLOAD_MB` (default 10).

@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from .ai_report import ai_status, generate_laporan
 from .analysis import analyze_dataframe
 from .config import AnalysisConfig
 from .demo import demo_dataframe
@@ -61,6 +62,7 @@ def _run(raw, cfg: AnalysisConfig, filename: str, is_demo: bool, semester: str |
     _jobs[payload["job_id"]] = {
         "tables": tables, "ringkasan": ringkasan, "created": time.time(),
         "raw": raw_penuh, "cfg": cfg, "filename": filename, "is_demo": is_demo,
+        "payload": payload,
     }
     return payload
 
@@ -75,6 +77,7 @@ def health():
         "topik_csv_available": topik_csv.get("status") == "ok",
         "topik_default": "csv_notebook",
         "max_upload_mb": MAX_UPLOAD_MB,
+        "ai": ai_status(),
     }
 
 
@@ -137,6 +140,25 @@ def ganti_semester(job_id: str, semester: str = Form("")):
     job = _job(job_id)
     return _run(job["raw"], job["cfg"], filename=job["filename"], is_demo=job["is_demo"],
                 semester=semester.strip() or None)
+
+
+@app.post("/api/jobs/{job_id}/laporan-ai")
+def buat_laporan_ai(job_id: str):
+    """Buat laporan naratif dari hasil analisis (AI bila API key tersedia, fallback lokal)."""
+    job = _job(job_id)
+    hasil = generate_laporan(job["payload"])
+    job["laporan_ai"] = hasil
+    return hasil
+
+
+@app.get("/api/jobs/{job_id}/export/laporan-ai")
+def export_laporan_ai(job_id: str):
+    job = _job(job_id)
+    hasil = job.get("laporan_ai") or generate_laporan(job["payload"])
+    job["laporan_ai"] = hasil
+    return PlainTextResponse(
+        hasil["laporan"], media_type="text/markdown",
+        headers={"Content-Disposition": 'attachment; filename="laporan_EDOM_AI.md"'})
 
 
 @app.get("/api/jobs/{job_id}/export/excel")
