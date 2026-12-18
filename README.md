@@ -70,6 +70,7 @@ Kolom seperti notebook: `No, NIM, Nama, MK, Dosen, Q1..Q15, Komentar & Saran (*W
 | `GET /api/jobs/{id}/export/csv/{tabel}` | CSV per tabel, mis. `hasil_per_aspek` |
 | `POST /api/jobs/{id}/laporan-ai` | Buat laporan naratif AI dari hasil analisis (fallback template lokal bila API key belum diatur) |
 | `GET /api/jobs/{id}/export/laporan-ai` | Unduh laporan naratif `.md` |
+| `GET /api/jobs/{id}/export/laporan-ai-pdf` | Unduh laporan naratif `.pdf` |
 
 ## Laporan AI (opsional)
 

@@ -387,6 +387,7 @@ export default function App() {
             <a className="btn" href={exportUrl(data.job_id, 'ringkasan')}>Unduh Ringkasan Akhir (.txt)</a>
             <a className="btn" href={exportUrl(data.job_id, 'csv', 'hasil_per_aspek')}>CSV per aspek</a>
             <a className="btn" href={exportUrl(data.job_id, 'csv', 'saran_keluhan_tema')}>CSV tema</a>
+            <a className="btn" href={exportUrl(data.job_id, 'laporan-ai-pdf')}>Laporan AI (PDF)</a>
             <button onClick={() => window.print()}>Cetak Laporan</button>
           </div>
 
@@ -788,6 +789,7 @@ export default function App() {
                   <button className="primary" disabled={aiLoading} onClick={buatLaporanAI}>
                     {aiLoading ? 'Menyusun laporan…' : laporanAI ? 'Generate Ulang Laporan' : 'Generate Laporan AI'}
                   </button>
+                  <a className="btn primary" href={exportUrl(data.job_id, 'laporan-ai-pdf')}>Unduh Laporan (PDF)</a>
                   {laporanAI && (
                     <a className="btn" href={exportUrl(data.job_id, 'laporan-ai')}>Unduh Laporan (.md)</a>
                   )}

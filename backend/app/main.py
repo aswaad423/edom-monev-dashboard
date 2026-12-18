@@ -15,6 +15,7 @@ from .analysis import analyze_dataframe
 from .config import AnalysisConfig
 from .demo import demo_dataframe
 from .export import build_csv, build_excel
+from .pdf_report import markdown_ke_pdf
 from .prep import AnalysisError, daftar_semester, filter_semester, load_dataframe
 from .topik_csv import load_topik_csv
 
@@ -159,6 +160,19 @@ def export_laporan_ai(job_id: str):
     return PlainTextResponse(
         hasil["laporan"], media_type="text/markdown",
         headers={"Content-Disposition": 'attachment; filename="laporan_EDOM_AI.md"'})
+
+
+@app.get("/api/jobs/{job_id}/export/laporan-ai-pdf")
+def export_laporan_ai_pdf(job_id: str):
+    job = _job(job_id)
+    hasil = job.get("laporan_ai") or generate_laporan(job["payload"])
+    job["laporan_ai"] = hasil
+    periode = (job["payload"].get("semester") or {}).get("active")
+    judul = "Laporan EDOM / Monev Pembelajaran" + (f" - Semester {periode}" if periode else "")
+    pdf = markdown_ke_pdf(hasil["laporan"], judul=judul)
+    return Response(
+        pdf, media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="laporan_EDOM_AI.pdf"'})
 
 
 @app.get("/api/jobs/{job_id}/export/excel")
