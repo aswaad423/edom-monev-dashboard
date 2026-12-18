@@ -5,6 +5,8 @@ import tempfile
 import time
 import uuid
 
+import pandas as pd
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse, Response
@@ -111,6 +113,48 @@ def analyze(
                          hapus_isian_ganda=hapus_isian_ganda, enable_clustering=enable_clustering)
     return _run(raw, cfg, filename=file.filename or "data", is_demo=False,
                 semester=semester.strip() or None)
+
+
+@app.post("/api/analyze-banyak")
+def analyze_banyak(
+    files: list[UploadFile] = File(...),
+    seed: int = Form(42),
+    k_topik: int = Form(4),
+    min_isian: int = Form(5),
+    n_boot: int = Form(1000),
+    batas_kelengkapan: float = Form(80.0),
+    hapus_isian_ganda: bool = Form(True),
+    enable_clustering: bool = Form(False),
+    semester: str = Form(""),
+):
+    """Gabungkan beberapa berkas CSV/Excel (mis. antar-semester) lalu analisis bersama."""
+    if not files:
+        raise HTTPException(status_code=422, detail="Pilih minimal satu berkas.")
+    frames, nama_berkas = [], []
+    total = 0
+    for f in files:
+        ext = os.path.splitext(f.filename or "")[1].lower()
+        if ext not in (".csv", ".xlsx", ".xls"):
+            raise HTTPException(status_code=422, detail=f"Format file '{f.filename}' harus .csv, .xlsx, atau .xls.")
+        data = f.file.read(MAX_UPLOAD_MB * 1024 * 1024 + 1)
+        if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
+            raise HTTPException(status_code=413, detail=f"File '{f.filename}' melebihi {MAX_UPLOAD_MB} MB.")
+        if not data:
+            raise HTTPException(status_code=422, detail=f"File '{f.filename}' kosong.")
+        total += len(data)
+        if total > MAX_UPLOAD_MB * 1024 * 1024 * max(len(files), 1):
+            raise HTTPException(status_code=413, detail=f"Total ukuran berkas melebihi {MAX_UPLOAD_MB} MB per file.")
+        try:
+            frames.append(load_dataframe(data, f.filename or "data"))
+        except AnalysisError as e:
+            raise HTTPException(status_code=422, detail=f"{f.filename}: {e}") from e
+        nama_berkas.append(f.filename or "data")
+    raw = pd.concat(frames, ignore_index=True, sort=False)
+    cfg = AnalysisConfig(seed=seed, k_topik=k_topik, min_isian=min_isian,
+                         n_boot=max(100, min(n_boot, 5000)), batas_kelengkapan=batas_kelengkapan,
+                         hapus_isian_ganda=hapus_isian_ganda, enable_clustering=enable_clustering)
+    label = f"{len(nama_berkas)} berkas: " + ", ".join(nama_berkas) if len(nama_berkas) > 1 else nama_berkas[0]
+    return _run(raw, cfg, filename=label, is_demo=False, semester=semester.strip() or None)
 
 
 @app.post("/api/demo")

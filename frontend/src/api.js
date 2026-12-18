@@ -19,6 +19,13 @@ export async function analyzeFile(file, opts) {
   return parse(await fetch(`${BASE}/api/analyze`, { method: 'POST', body: fd }));
 }
 
+export async function analyzeFiles(files, opts) {
+  const fd = new FormData();
+  files.forEach((f) => fd.append('files', f));
+  Object.entries(opts).forEach(([k, v]) => fd.append(k, String(v)));
+  return parse(await fetch(`${BASE}/api/analyze-banyak`, { method: 'POST', body: fd }));
+}
+
 export async function analyzeDemo(opts) {
   const fd = new FormData();
   fd.append('enable_clustering', String(opts.enable_clustering ?? false));

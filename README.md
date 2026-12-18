@@ -63,6 +63,7 @@ Kolom seperti notebook: `No, NIM, Nama, MK, Dosen, Q1..Q15, Komentar & Saran (*W
 |---|---|
 | `GET /api/health` | Status + ketersediaan library clustering |
 | `POST /api/analyze` | multipart `file` + opsi (`min_isian`, `n_boot`, `hapus_isian_ganda`, `enable_clustering`, …) → JSON dashboard |
+| `POST /api/analyze-banyak` | multipart `files` (bisa >1 berkas, mis. antar-semester) → digabung otomatis lalu dianalisis |
 | `POST /api/demo` | Analisis data demo sintetis |
 | `GET /api/sample-csv` | Unduh CSV demo |
 | `GET /api/jobs/{id}/export/excel` | `laporan_EDOM.xlsx` (multi-sheet) |

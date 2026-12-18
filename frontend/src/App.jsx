@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { analyzeDemo, analyzeFile, exportUrl, gantiSemester, generateLaporan, getHealth, sampleCsvUrl } from './api';
+import { analyzeDemo, analyzeFiles, exportUrl, gantiSemester, generateLaporan, getHealth, sampleCsvUrl } from './api';
 import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
 const TABS = ['Ringkasan', 'Aspek & Dimensi', 'Per MK / Dosen / Kelas', 'Komentar & Temuan', 'Kualitas & Validasi', 'Topik Komentar', 'Laporan AI'];
@@ -22,7 +22,7 @@ const kelCols = (nameKey, nameLabel, withRank = true) => [
 ];
 
 export default function App() {
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [opts, setOpts] = useState({ min_isian: 5, n_boot: 1000, hapus_isian_ganda: true, enable_clustering: false });
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -193,19 +193,24 @@ export default function App() {
         <article className="pilihan pilihan-teal">
           <span className="pilihan-nomor">1</span>
           <h3>Unggah File Anda</h3>
-          <p>Punya berkas hasil isian mahasiswa? Pakai kartu ini. Berkasnya dikirim ke server,
-            dihitung, dan hasilnya langsung membuka di halaman berikutnya.</p>
+          <p>Punya berkas hasil isian mahasiswa? Pakai kartu ini. Bisa pilih satu atau beberapa
+            berkas sekaligus (mis. data semester 20252 dan 20261); semuanya digabung otomatis lalu
+            hasilnya membuka di halaman berikutnya.</p>
           <label className="btn btn-pilih">
-            <input ref={fileRef} type="file" className="sr-only" accept=".csv,.xlsx,.xls"
-              onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            <input ref={fileRef} type="file" className="sr-only" accept=".csv,.xlsx,.xls" multiple
+              onChange={(e) => setFiles(Array.from(e.target.files || []))} />
             Pilih File (.csv / .xlsx)…
           </label>
-          <span className="nama-file">{file ? `Terpilih: ${file.name}` : 'Belum ada berkas yang dipilih'}</span>
-          <button className="btn-aksi primary" disabled={loading || !file}
-            onClick={() => run(() => analyzeFile(file, opts))}>
-            {loading ? 'Menganalisis…' : 'Analisis File'}
+          <span className="nama-file">
+            {files.length > 0
+              ? `Terpilih (${files.length}): ${files.map((f) => f.name).join(', ')}`
+              : 'Belum ada berkas yang dipilih'}
+          </span>
+          <button className="btn-aksi primary" disabled={loading || files.length === 0}
+            onClick={() => run(() => analyzeFiles(files, opts))}>
+            {loading ? 'Menganalisis…' : files.length > 1 ? `Analisis ${files.length} File` : 'Analisis File'}
           </button>
-          <span className="pilihan-hint">Tombolnya baru menyala setelah berkas dipilih.</span>
+          <span className="pilihan-hint">Boleh pilih lebih dari satu file. Pastikan kolom Semester/Tahun Ajaran terisi (mis. 20252, 20261) agar menu semester muncul.</span>
         </article>
 
         <article className="pilihan pilihan-amber">
@@ -236,7 +241,8 @@ export default function App() {
           Empat pengaturan ini hanya memengaruhi cara angka dihitung. Untuk percobaan pertama, biarkan
           semuanya seperti sedia kala, lalu langsung jalankan dari kartu di atas. Berkas yang diterima berisi
           kolom NIM, Nama, MK, Dosen, Q1–Q15, dan Komentar &amp; Saran (.csv/.xlsx, paling besar
-          {health?.max_upload_mb ?? 10} MB). Nama dan NIM responden selalu disamarkan (misalnya R001),
+          {health?.max_upload_mb ?? 10} MB per berkas; beberapa berkas boleh dipilih sekaligus untuk
+          digabung, misalnya data 20252 dan 20261). Nama dan NIM responden selalu disamarkan (misalnya R001),
           dan komentar yang menyebut nama atau nomor ikut disensor.
         </p>
         <div className="opts opts-grid">
