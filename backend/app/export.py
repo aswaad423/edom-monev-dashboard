@@ -25,7 +25,8 @@ def _tulis_sheet(xw, nama, tabel):
 URUTAN_SHEET = [
     ("Per aspek", "hasil_per_aspek"), ("Per dimensi", "hasil_per_dimensi"),
     ("Per mata kuliah", "hasil_per_mata_kuliah"), ("Per dosen", "hasil_per_dosen"),
-    ("Per kelas", "hasil_per_kelas"), ("Skor rendah", "isian_skor_rendah"),
+    ("Per MK-dosen", "hasil_per_mk_dosen"), ("Per kelas", "hasil_per_kelas"),
+    ("Per semester", "hasil_per_semester"), ("Skor rendah", "isian_skor_rendah"),
     ("Rekomendasi", "rekomendasi_tindak_lanjut"), ("Tema saran-keluhan", "saran_keluhan_tema"),
     ("Temuan kutipan", "saran_keluhan_temuan"), ("Profil topik", "topik_profil"),
     ("Sensitivitas K", "topik_sensitivitas_k"), ("Stabilitas seed", "topik_stabilitas_seed"),

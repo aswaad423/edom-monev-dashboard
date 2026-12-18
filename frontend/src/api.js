@@ -25,6 +25,12 @@ export async function analyzeDemo(opts) {
   return parse(await fetch(`${BASE}/api/demo`, { method: 'POST', body: fd }));
 }
 
+export async function gantiSemester(jobId, semester) {
+  const fd = new FormData();
+  fd.append('semester', semester || '');
+  return parse(await fetch(`${BASE}/api/jobs/${jobId}/semester`, { method: 'POST', body: fd }));
+}
+
 export async function getHealth() {
   return parse(await fetch(`${BASE}/api/health`));
 }

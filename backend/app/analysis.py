@@ -52,6 +52,7 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
     ringkasan_mk = ringkas_kelompok(df_a, "mata_kuliah", q, cfg)
     ringkasan_dosen = ringkas_kelompok(df_a, "dosen", q, cfg)
     ringkasan_kelas = ringkas_kelompok(df_a, "kelas", q, cfg)
+    ringkasan_mk_dosen = ringkas_kelompok(df_a, ["mata_kuliah", "dosen"], q, cfg)
     ringkasan_semester = (ringkas_kelompok(df_a, "semester", q, cfg)
                           if "semester" in df_a and df_a["semester"].notna().any()
                           else pd.DataFrame())
@@ -135,6 +136,7 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
         "hasil_per_dimensi": dimensi,
         "hasil_per_mata_kuliah": ringkasan_mk,
         "hasil_per_dosen": ringkasan_dosen,
+        "hasil_per_mk_dosen": ringkasan_mk_dosen,
         "hasil_per_kelas": ringkasan_kelas,
         "sensitivitas_data": ctx["sens_data"],
         "isian_skor_rendah": daftar_rendah,
@@ -224,6 +226,7 @@ def analyze_dataframe(raw, cfg, filename="data.csv", is_demo=False):
         },
         "per_mk": to_records(ringkasan_mk),
         "per_dosen": to_records(ringkasan_dosen),
+        "per_mk_dosen": to_records(ringkasan_mk_dosen),
         "per_kelas": to_records(ringkasan_kelas),
         "per_semester": to_records(ringkasan_semester) if not ringkasan_semester.empty else None,
         "skor_rendah": {

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { analyzeDemo, analyzeFile, exportUrl, getHealth, sampleCsvUrl } from './api';
+import { analyzeDemo, analyzeFile, exportUrl, gantiSemester, getHealth, sampleCsvUrl } from './api';
 import { Badge, CiChart, DataTable, DonutPredikat, HBars, Heatmap, RadarDimensi, Section, fmt, fmtInt } from './components';
 
 const TABS = ['Ringkasan', 'Aspek & Dimensi', 'Per MK / Dosen / Kelas', 'Komentar & Temuan', 'Kualitas & Validasi', 'Topik Komentar'];
 // Tab tujuan ketika kartu Sorotan Utama diklik (urutan sama dengan kartu di buatSorotan).
 const SOROTAN_TAB = ['Aspek & Dimensi', 'Aspek & Dimensi', 'Ringkasan', 'Komentar & Temuan', 'Komentar & Temuan', 'Aspek & Dimensi'];
 
-const kelCols = (nameKey, nameLabel) => [
+const kelCols = (nameKey, nameLabel, withRank = true) => [
+  ...(withRank ? [{ key: 'peringkat', label: 'Peringkat', render: (r) => (r.peringkat == null ? '—' : `#${r.peringkat}`) }] : []),
   { key: nameKey, label: nameLabel },
   { key: 'n_isian', label: 'Isian', render: (r) => fmtInt(r.n_isian) },
   { key: 'n_mahasiswa', label: 'Mhs unik', render: (r) => fmtInt(r.n_mahasiswa) },
@@ -25,6 +26,7 @@ export default function App() {
   const [opts, setOpts] = useState({ min_isian: 5, n_boot: 1000, hapus_isian_ganda: true, enable_clustering: false });
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [semesterLoading, setSemesterLoading] = useState(false);
   const [error, setError] = useState('');
   const [tab, setTab] = useState(TABS[0]);
   const [health, setHealth] = useState(null);
@@ -56,7 +58,19 @@ export default function App() {
     } finally { setLoading(false); }
   }
 
+  async function gantiTahunAjaran(nilai) {
+    if (!data) return;
+    setSemesterLoading(true); setError('');
+    try {
+      const res = await gantiSemester(data.job_id, nilai);
+      setData(res);
+    } catch (e) {
+      setError(e.message || 'Gagal memuat data semester/tahun ajaran yang dipilih.');
+    } finally { setSemesterLoading(false); }
+  }
+
   const ov = data?.overview;
+  const semesterInfo = data?.semester || { options: [], active: null, has_data: false };
   const proyekNote = data?.is_demo
     ? 'Data demo sintetis (bukan data mahasiswa asli).'
     : `File: ${data?.filename} · ${data?.generated_at}`;
@@ -321,9 +335,39 @@ export default function App() {
           <div className="header-hasil">
             <button className="btn-back" onClick={kembaliKeUnggahan}>← Kembali ke Unggahan</button>
             <div>
-              <h2 className="judul-hasil">Hasil Analisis Keseluruhan</h2>
+              <h2 className="judul-hasil">Hasil Analisis {semesterInfo.active ? `— Semester ${semesterInfo.active}` : 'Keseluruhan'}</h2>
               <p className="muted small" style={{ margin: 0 }}>{proyekNote} Tekan tombol unduh di bawah ini sebelum sekitar satu jam berlalu — setelah itu hasil ini kedaluwarsa dan Anda perlu menjalankan analisisnya lagi.</p>
             </div>
+          </div>
+          <div className="semester-bar">
+            <div>
+              <label htmlFor="pilih-semester"><b>Tahun Ajaran / Semester</b></label>
+              <p className="muted small" style={{ margin: '2px 0 0' }}>
+                Pilih semester untuk menampilkan hasil analisis khusus periode tersebut (mis. 20261, 20252).
+              </p>
+            </div>
+            <div className="semester-kontrol">
+              {semesterInfo.options.length === 0 ? (
+                <select id="pilih-semester" disabled title="Belum ada kolom Semester/Tahun Ajaran pada data">
+                  <option value="">Belum ada data semester</option>
+                </select>
+              ) : (
+                <select id="pilih-semester" value={semesterInfo.active || ''} disabled={semesterLoading}
+                  onChange={(e) => gantiTahunAjaran(e.target.value)}>
+                  <option value="">Semua Semester</option>
+                  {semesterInfo.options.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              )}
+              {semesterLoading && <span className="muted small">Menghitung ulang…</span>}
+              {semesterInfo.active && <Badge text={`Semester ${semesterInfo.active}`} />}
+            </div>
+            {semesterInfo.options.length === 0 && (
+              <p className="muted small semester-kosong">
+                Daftar semester masih kosong karena berkas ini belum memuat kolom Semester/Tahun Ajaran
+                (atau nilainya belum terisi). Menu akan terisi otomatis begitu data semester tersedia.
+              </p>
+            )}
+            {error && <p className="error">{error}</p>}
           </div>
           <div className="actions">
             <a className="btn primary" href={exportUrl(data.job_id, 'excel')}>Unduh Excel (laporan_EDOM.xlsx)</a>
@@ -482,26 +526,54 @@ export default function App() {
 
           {tab === 'Per MK / Dosen / Kelas' && (
             <>
-              <p className="muted small">Kelompok yang isian mahasiswanya kurang dari {data.config.min_isian} orang selalu ditandai “Indikatif” dan tidak diberi kisaran wajar, karena angkanya terlalu mudah berubah. Urutan baris di sini bukan peringkat siapa lebih baik.</p>
+              <p className="muted small">Kelompok yang isian mahasiswanya kurang dari {data.config.min_isian} orang selalu ditandai “Indikatif” dan tidak diberi kisaran wajar, karena angkanya terlalu mudah berubah. Peringkat dihitung dari rata-rata skor kuisioner (Q1–Q15) tertinggi; tetap gunakan sebagai bahan evaluasi internal, bukan penilaian kinerja menyeluruh.</p>
+              <Section tone="warm" title="Peringkat dosen berdasarkan hasil kuisioner"
+                note="Urut dari rata-rata skor kuisioner tertinggi. Dosen dengan isian sedikit (< batas min. isian) ditandai Indikatif sehingga peringkatnya perlu dibaca hati-hati.">
+                <DataTable rows={[...data.per_dosen].sort((a, b) => (a.peringkat ?? 9999) - (b.peringkat ?? 9999))}
+                  searchKeys={['dosen']}
+                  columns={[
+                    { key: 'peringkat', label: 'Rank', render: (r) => (r.peringkat == null ? '—' : `#${r.peringkat}`) },
+                    { key: 'dosen', label: 'Dosen' },
+                    { key: 'mata_kuliah_diajar', label: 'Mata kuliah yang diajar', render: (r) => r.mata_kuliah_diajar || '—' },
+                    { key: 'jumlah_mk_diajar', label: 'Jml MK', render: (r) => fmtInt(r.jumlah_mk_diajar) },
+                    { key: 'n_isian', label: 'Isian', render: (r) => fmtInt(r.n_isian) },
+                    { key: 'n_mahasiswa', label: 'Mhs unik', render: (r) => fmtInt(r.n_mahasiswa) },
+                    { key: 'rata_rata', label: 'Rata-rata', render: (r) => fmt(r.rata_rata) },
+                    { key: 'ci_bawah', label: 'CI 95%', render: (r) => (r.ci_bawah == null ? '—' : `${fmt(r.ci_bawah)} – ${fmt(r.ci_atas)}`) },
+                    { key: 'predikat', label: 'Predikat', badge: true },
+                    { key: 'status_data', label: 'Status data', badge: true },
+                  ]}
+                  caption="Hanya untuk evaluasi internal; peringkat bersumber dari hasil kuisioner mahasiswa." />
+              </Section>
               <Section title="Perbandingan rata-rata antar mata kuliah (dengan CI 95%)"
-                note="Kelompok yang datanya cukup saja yang digambarkan lengkap dengan garis kisaran wajarnya. Pakai grafik ini untuk melihat mata kuliah mana yang kisarannya sudah jelas berada di bawah garis Sangat Baik (4,20) — bukan untuk mengurutkan siapa paling baik atau paling buruk.">
+                note="Kelompok yang datanya cukup saja yang digambarkan lengkap dengan garis kisaran wajarnya. Pakai grafik ini untuk melihat mata kuliah mana yang kisarannya sudah jelas berada di bawah garis Sangat Baik (4,20).">
                 <CiChart rows={data.per_mk.filter((r) => r.rata_rata != null)}
                   getLabel={(r) => `${r.mata_kuliah} (n=${r.n_isian})`}
                   getMean={(r) => r.rata_rata} getLo={(r) => r.ci_bawah} getHi={(r) => r.ci_atas} highlight={3} />
               </Section>
-              <Section title="Per mata kuliah">
+              <Section title="Per mata kuliah (peringkat dari hasil kuisioner)">
                 <DataTable rows={data.per_mk} searchKeys={['mata_kuliah']} columns={kelCols('mata_kuliah', 'Mata kuliah')} />
               </Section>
-              <Section title="Per dosen">
-                <DataTable rows={data.per_dosen} searchKeys={['dosen']} columns={kelCols('dosen', 'Dosen')}
-                  caption="Hanya untuk evaluasi internal; bukan pemeringkatan kinerja dosen." />
+              <Section title="Rincian per mata kuliah — dosen pengampu"
+                note="Pilih mata kuliah untuk melihat daftar dosen pengampunya beserta peringkat berdasarkan rata-rata skor kuisioner pada mata kuliah tersebut.">
+                <PerMkDosen rows={data.per_mk_dosen || []} mkList={data.per_mk.map((r) => r.mata_kuliah)} />
+              </Section>
+              <Section title="Per dosen (tabel lengkap)" note="Mata kuliah yang diajar tiap dosen sudah digabung dalam satu baris; gunakan pencarian untuk menyaring nama dosen atau mata kuliah.">
+                <DataTable rows={data.per_dosen} searchKeys={['dosen', 'mata_kuliah_diajar']}
+                  columns={[
+                    ...kelCols('dosen', 'Dosen').slice(0, 2),
+                    { key: 'jumlah_mk_diajar', label: 'Jml MK', render: (r) => fmtInt(r.jumlah_mk_diajar) },
+                    { key: 'mata_kuliah_diajar', label: 'Mata kuliah yang diajar', render: (r) => r.mata_kuliah_diajar || '—' },
+                    ...kelCols('dosen', 'Dosen').slice(2),
+                  ]}
+                  caption="Peringkat berdasarkan rata-rata skor kuisioner; hanya untuk evaluasi internal." />
               </Section>
               <Section title="Per kelas (MK × dosen)">
                 <DataTable rows={data.per_kelas} searchKeys={['kelas']} columns={kelCols('kelas', 'Kelas')} />
               </Section>
               {data.per_semester && (
                 <Section title="Per semester">
-                  <DataTable rows={data.per_semester} searchKeys={['semester']} columns={kelCols('semester', 'Semester')} />
+                  <DataTable rows={data.per_semester} searchKeys={['semester']} columns={kelCols('semester', 'Semester', false)} />
                 </Section>
               )}
             </>
@@ -689,7 +761,7 @@ export default function App() {
           )}
 
           <footer className="muted small">
-            Catatan terakhir: hasil per dosen di halaman ini bahan pembinaan, bukan ajang mengadu siapa terbaik.
+            Catatan terakhir: peringkat dosen dihitung dari rata-rata hasil kuisioner dan hanya sebagai bahan pembinaan/evaluasi internal, bukan penilaian kinerja menyeluruh.
             Deteksi keluhan dan saran memakai aturan kata dan masih perlu dibaca manusia sebelum dipakai mengambil keputusan.
             Berkas Excel yang diunduh berisi nama dosen dan kode responden — perlakukan sebagai dokumen internal, jangan sebar sembarangan.
           </footer>
@@ -736,6 +808,38 @@ function buatSorotan(d) {
   ].filter(Boolean);
   cards.kesimpulan = kesimpulan;
   return cards;
+}
+
+function PerMkDosen({ rows, mkList }) {
+  const [mk, setMk] = useState('');
+  const pilihan = mkList || [];
+  const aktif = pilihan.includes(mk) ? mk : (pilihan[0] || '');
+  if (!pilihan.length) return <p className="muted">Belum ada data mata kuliah.</p>;
+  const daftar = (rows || [])
+    .filter((r) => r.mata_kuliah === aktif)
+    .sort((a, b) => (a.peringkat_dalam_mk ?? a.peringkat ?? 9999) - (b.peringkat_dalam_mk ?? b.peringkat ?? 9999));
+  return (
+    <div>
+      <div className="semester-kontrol" style={{ marginBottom: 10 }}>
+        <label htmlFor="pilih-mk">Mata kuliah:</label>
+        <select id="pilih-mk" value={aktif} onChange={(e) => setMk(e.target.value)}>
+          {pilihan.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+      </div>
+      <DataTable rows={daftar} columns={[
+        { key: 'peringkat_dalam_mk', label: 'Rank di MK ini', render: (r) => (r.peringkat_dalam_mk == null ? '—' : `#${r.peringkat_dalam_mk}`) },
+        { key: 'peringkat', label: 'Rank keseluruhan', render: (r) => (r.peringkat == null ? '—' : `#${r.peringkat}`) },
+        { key: 'dosen', label: 'Dosen' },
+        { key: 'n_isian', label: 'Isian', render: (r) => fmtInt(r.n_isian) },
+        { key: 'n_mahasiswa', label: 'Mhs unik', render: (r) => fmtInt(r.n_mahasiswa) },
+        { key: 'rata_rata', label: 'Rata-rata', render: (r) => fmt(r.rata_rata) },
+        { key: 'ci_bawah', label: 'CI 95%', render: (r) => (r.ci_bawah == null ? '—' : `${fmt(r.ci_bawah)} – ${fmt(r.ci_atas)}`) },
+        { key: 'predikat', label: 'Predikat', badge: true },
+        { key: 'status_data', label: 'Status data', badge: true },
+        { key: 'aspek_terendah', label: 'Aspek terendah' },
+      ]} />
+    </div>
+  );
 }
 
 function KpiBox({ label, value, sub }) {

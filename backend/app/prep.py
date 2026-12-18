@@ -36,6 +36,33 @@ def load_dataframe(data: bytes, filename: str) -> pd.DataFrame:
     return raw
 
 
+POLA_KOLOM_SEMESTER = r"semester|tahun\s*akademik|tahun\s*ajaran|periode"
+
+
+def kolom_semester(raw: pd.DataFrame):
+    """Nama kolom semester/tahun ajaran/periode bila ada."""
+    return next((c for c in raw.columns if re.search(POLA_KOLOM_SEMESTER, str(c), re.I)), None)
+
+
+def daftar_semester(raw: pd.DataFrame) -> list:
+    """Daftar nilai semester unik (mis. 20261, 20252), terbaru lebih dulu."""
+    c = kolom_semester(raw)
+    if not c:
+        return []
+    vals = raw[c].dropna().astype(str).str.strip()
+    vals = vals[~vals.str.lower().isin(["", "nan", "none", "null"])]
+    return sorted(vals.unique().tolist(), reverse=True)
+
+
+def filter_semester(raw: pd.DataFrame, semester: str) -> pd.DataFrame:
+    """Ambil baris yang semester/tahun ajarannya sama dengan pilihan pengguna."""
+    c = kolom_semester(raw)
+    if not c:
+        return raw.iloc[0:0].copy()
+    s = raw[c].fillna("").astype(str).str.strip()
+    return raw[s == str(semester).strip()].copy()
+
+
 def predikat(x):
     if pd.isna(x):
         return np.nan
@@ -112,7 +139,7 @@ def prepare(raw_in: pd.DataFrame, cfg):
         "komentar": kolom(r"komentar|saran|kritik|umpan\s*balik"),
         "rata_rata": kolom(r"rata[\s_-]*rata"),
         "predikat": kolom(r"^\s*predikat\s*$"),
-        "semester": kolom(r"semester|tahun\s*akademik|periode"),
+        "semester": kolom(POLA_KOLOM_SEMESTER),
         "no": kolom(r"^\s*no\s*$"),
     }
     if not col["mk"]:
@@ -208,7 +235,7 @@ def prepare(raw_in: pd.DataFrame, cfg):
         pa = raw[col["predikat"]].fillna("").astype(str).str.strip().str.lower()
         beda_pred = int(pa.ne(df["predikat"].fillna("").str.lower()).sum())
 
-    kunci_ganda = [c for c in ["id_anonim", "mata_kuliah", "dosen"] if c in df.columns]
+    kunci_ganda = [c for c in ["id_anonim", "mata_kuliah", "dosen", "semester"] if c in df.columns]
     df["isian_ganda"] = df.duplicated(kunci_ganda, keep=False) & df["mata_kuliah"].notna()
     df["ganda_lama"] = df.duplicated(kunci_ganda, keep="last") & df["mata_kuliah"].notna()
     df["asal_asalan"] = df[q].nunique(axis=1).eq(1)

@@ -160,16 +160,23 @@ def reliabilitas(ctx):
 
 
 def ringkas_kelompok(data, kol, q, cfg):
-    if kol not in data:
+    keys = [kol] if isinstance(kol, str) else list(kol)
+    if any(k not in data for k in keys):
         return pd.DataFrame()
-    d = data[data[kol].notna()].copy()
+    d = data.dropna(subset=keys).copy()
     baris = []
-    for g, sub in d.groupby(kol):
+    grouped = d.groupby(keys[0]) if len(keys) == 1 else d.groupby(keys)
+    for g, sub in grouped:
         nilai_q = sub[q].stack().dropna()
         jumlah_mhs = sub["id_anonim"].nunique()
         aspek_valid = sub[q].mean().dropna()
+        kunci_baris = {keys[0]: g} if len(keys) == 1 else dict(zip(keys, g))
+        if keys == ["dosen"] and "mata_kuliah" in sub:
+            mk_diajar = sorted(sub["mata_kuliah"].dropna().astype(str).unique().tolist())
+            kunci_baris["jumlah_mk_diajar"] = len(mk_diajar)
+            kunci_baris["mata_kuliah_diajar"] = ", ".join(mk_diajar)
         r = {
-            kol: g, "n_isian": int(len(sub)), "n_mahasiswa": int(jumlah_mhs),
+            **kunci_baris, "n_isian": int(len(sub)), "n_mahasiswa": int(jumlah_mhs),
             "rata_rata": sub["skor"].mean(), "median": sub["skor"].median(), "sd": sub["skor"].std(),
             "ci_bawah": np.nan, "ci_atas": np.nan,
             "persen_nilai_5": (nilai_q == 5).mean() * 100 if len(nilai_q) else np.nan,
@@ -183,9 +190,10 @@ def ringkas_kelompok(data, kol, q, cfg):
             ci, _ = boot_cluster(sub, ["skor"], B=1000, seed=cfg.seed)
             r["ci_bawah"], r["ci_atas"] = ci[0, 0], ci[1, 0]
         baris.append(r)
-    kolom_hasil = [kol, "n_isian", "n_mahasiswa", "rata_rata", "median", "sd", "ci_bawah", "ci_atas",
-                   "persen_nilai_5", "persen_nilai_1_3", "persen_isian_seragam",
-                   "rata_rata_tanpa_seragam", "aspek_terendah"]
+    kolom_mk = ["jumlah_mk_diajar", "mata_kuliah_diajar"] if keys == ["dosen"] else []
+    kolom_hasil = keys + kolom_mk + ["n_isian", "n_mahasiswa", "rata_rata", "median", "sd", "ci_bawah", "ci_atas",
+                                     "persen_nilai_5", "persen_nilai_1_3", "persen_isian_seragam",
+                                     "rata_rata_tanpa_seragam", "aspek_terendah"]
     t = pd.DataFrame(baris, columns=kolom_hasil)
     if t.empty:
         return t
@@ -193,4 +201,10 @@ def ringkas_kelompok(data, kol, q, cfg):
     t["status_data"] = np.where(
         t["n_isian"] < cfg.min_isian, f"Indikatif (n<{cfg.min_isian})",
         np.where(t["n_mahasiswa"] < 2, "Indikatif (mahasiswa<2)", "Memadai"))
-    return t.sort_values("rata_rata", ascending=False, na_position="last").reset_index(drop=True)
+    t = t.sort_values("rata_rata", ascending=False, na_position="last").reset_index(drop=True)
+    rank = t["rata_rata"].rank(ascending=False, method="min")
+    t["peringkat"] = [int(v) if pd.notna(v) else None for v in rank]
+    if len(keys) > 1 and "mata_kuliah" in keys:
+        rank_mk = t.groupby("mata_kuliah")["rata_rata"].rank(ascending=False, method="min")
+        t["peringkat_dalam_mk"] = [int(v) if pd.notna(v) else None for v in rank_mk]
+    return t

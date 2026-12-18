@@ -14,7 +14,7 @@ from .analysis import analyze_dataframe
 from .config import AnalysisConfig
 from .demo import demo_dataframe
 from .export import build_csv, build_excel
-from .prep import AnalysisError, load_dataframe
+from .prep import AnalysisError, daftar_semester, filter_semester, load_dataframe
 from .topik_csv import load_topik_csv
 
 MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "10"))
@@ -37,13 +37,31 @@ def _clean_jobs():
         del _jobs[jid]
 
 
-def _run(raw, cfg: AnalysisConfig, filename: str, is_demo: bool):
+def _run(raw, cfg: AnalysisConfig, filename: str, is_demo: bool, semester: str | None = None):
+    raw_penuh = raw.copy()
+    opsi_semester = daftar_semester(raw_penuh)
+    raw_analisis = raw_penuh
+    if semester:
+        raw_analisis = filter_semester(raw_penuh, semester)
+        if raw_analisis.empty:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Tidak ada data untuk semester/tahun ajaran '{semester}'.")
     try:
-        payload, tables, ringkasan = analyze_dataframe(raw, cfg, filename=filename, is_demo=is_demo)
+        payload, tables, ringkasan = analyze_dataframe(
+            raw_analisis, cfg, filename=filename, is_demo=is_demo)
     except AnalysisError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    payload["semester"] = {
+        "options": opsi_semester,
+        "active": semester or None,
+        "has_data": bool(opsi_semester),
+    }
     _clean_jobs()
-    _jobs[payload["job_id"]] = {"tables": tables, "ringkasan": ringkasan, "created": time.time()}
+    _jobs[payload["job_id"]] = {
+        "tables": tables, "ringkasan": ringkasan, "created": time.time(),
+        "raw": raw_penuh, "cfg": cfg, "filename": filename, "is_demo": is_demo,
+    }
     return payload
 
 
@@ -70,6 +88,7 @@ def analyze(
     batas_kelengkapan: float = Form(80.0),
     hapus_isian_ganda: bool = Form(True),
     enable_clustering: bool = Form(False),
+    semester: str = Form(""),
 ):
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in (".csv", ".xlsx", ".xls"):
@@ -86,13 +105,15 @@ def analyze(
     cfg = AnalysisConfig(seed=seed, k_topik=k_topik, min_isian=min_isian,
                          n_boot=max(100, min(n_boot, 5000)), batas_kelengkapan=batas_kelengkapan,
                          hapus_isian_ganda=hapus_isian_ganda, enable_clustering=enable_clustering)
-    return _run(raw, cfg, filename=file.filename or "data", is_demo=False)
+    return _run(raw, cfg, filename=file.filename or "data", is_demo=False,
+                semester=semester.strip() or None)
 
 
 @app.post("/api/demo")
-def demo(enable_clustering: bool = Form(False)):
+def demo(enable_clustering: bool = Form(False), semester: str = Form("")):
     cfg = AnalysisConfig(enable_clustering=enable_clustering)
-    return _run(demo_dataframe(), cfg, filename="data_demo_sintetis.csv", is_demo=True)
+    return _run(demo_dataframe(), cfg, filename="data_demo_sintetis.csv", is_demo=True,
+                semester=semester.strip() or None)
 
 
 @app.get("/api/sample-csv")
@@ -108,6 +129,14 @@ def _job(job_id: str):
     if not job:
         raise HTTPException(status_code=404, detail="Hasil tidak ditemukan / sudah kedaluwarsa. Jalankan analisis ulang.")
     return job
+
+
+@app.post("/api/jobs/{job_id}/semester")
+def ganti_semester(job_id: str, semester: str = Form("")):
+    """Hitung ulang hasil untuk semester/tahun ajaran tertentu dari data jobs yang sama."""
+    job = _job(job_id)
+    return _run(job["raw"], job["cfg"], filename=job["filename"], is_demo=job["is_demo"],
+                semester=semester.strip() or None)
 
 
 @app.get("/api/jobs/{job_id}/export/excel")

@@ -261,3 +261,10 @@ table thead th { background: #E4DBF3; }
   .hero { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .card { break-inside: avoid; }
 }
+
+/* ---- Pemilih tahun ajaran / semester ---- */
+.semester-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; background: var(--card);
+  border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 9px; padding: 12px 16px; margin: 12px 0; }
+.semester-kontrol { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.semester-kontrol select, .semester-bar select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: .92rem; min-width: 180px; }
+.semester-kosong { flex-basis: 100%; margin: 0; }
