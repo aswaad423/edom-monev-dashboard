@@ -568,7 +568,7 @@ export default function App() {
                 <RadarDimensi rows={data.dimensi} />
               </Section>
               <Section tone="soft" title="Heatmap aspek per mata kuliah"
-                note="Baris adalah mata kuliah, kolomnya aspek Q1–Q15. Sel yang memerah adalah titik yang paling layak ditanyakan pertama kali pada mata kuliah bersangkutan.">
+                note="Baris adalah mata kuliah, kolomnya aspek Q1–Q15. Sel yang berwarna emas adalah titik yang paling layak ditanyakan pertama kali pada mata kuliah bersangkutan.">
                 <Heatmap data={data.heatmap} />
               </Section>
               <Section title="Reliabilitas instrumen">
@@ -678,7 +678,7 @@ export default function App() {
               <Section tone="blue" title="Kata teratas dalam komentar" note="Daftar ini hanya menunjukkan kata yang paling sering muncul dan yang paling khas dibanding komentar lain. Sering muncul bukan berarti positif atau negatif — kata “tidak” dan “kurang” justru sengaja dipertahankan karena mengubah makna.">
                 <div className="grid2">
                   <div><h3>Frekuensi</h3>
-                    <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#2F1B41" /></div>
+                    <HBars rows={data.komentar.kata_top_frekuensi} getLabel={(r) => r.kata} getValue={(r) => r.frekuensi} color="#1d4ed8" /></div>
                   <div><h3>Rata-rata TF-IDF</h3>
                     <DataTable rows={data.komentar.kata_top_tfidf.slice(0, 10)} columns={[
                       { key: 'kata', label: 'Kata' }, { key: 'rata_tfidf', label: 'Rata TF-IDF', render: (r) => fmt(r.rata_tfidf, 4) },
@@ -774,7 +774,7 @@ export default function App() {
                         {data.topik.catatan_silhouette || 'CATATAN: Silhouette di bawah 0,25. Pemisahan cluster relatif lemah dan hasil perlu ditafsirkan sebagai pengelompokan kasar.'}
                       </p>
                     )}
-                    <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#FA8617" />
+                    <HBars rows={data.topik.profil} getLabel={(r) => r.nama_topik} getValue={(r) => r.jumlah_komentar} color="#f5b301" />
                     <DataTable rows={data.topik.profil} columns={[
                       { key: 'cluster', label: 'Cluster' }, { key: 'nama_topik', label: 'Topik (interpretasi)' },
                       { key: 'jumlah_komentar', label: 'Komentar' }, { key: 'persen', label: '%', render: (r) => `${fmt(r.persen, 1)}%` },

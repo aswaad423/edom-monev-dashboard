@@ -67,7 +67,7 @@ export function DataTable({ columns, rows, searchKeys = [], caption }) {
 }
 
 /** Grafik batang horizontal sederhana (label + bar + nilai). */
-export function HBars({ rows, getLabel, getValue, getSuffix = () => '', max, color = '#2F1B41' }) {
+export function HBars({ rows, getLabel, getValue, getSuffix = () => '', max, color = '#1d4ed8' }) {
   const m = max ?? Math.max(...rows.map(getValue).filter((v) => v != null), 1);
   return (
     <div className="hbars">
@@ -99,7 +99,7 @@ export function CiChart({ rows, getLabel, getMean, getLo, getHi, highlight = 3 }
       {sorted.map((r, i) => {
         const mean = getMean(r), a = getLo(r), b = getHi(r);
         const isLow = i < highlight, isHigh = i >= sorted.length - highlight;
-        const color = isLow ? '#C62C60' : isHigh ? '#7A4AA8' : '#2F1B41';
+        const color = isLow ? '#d97706' : isHigh ? '#1d4ed8' : '#94a3b8';
         return (
           <div className="ci-row" key={i}>
             <div className="ci-label" title={getLabel(r)}>{getLabel(r)}</div>
@@ -113,14 +113,14 @@ export function CiChart({ rows, getLabel, getMean, getLo, getHi, highlight = 3 }
           </div>
         );
       })}
-      <p className="muted small">Titik = rata-rata, garis = CI 95% bootstrap. Merah = {highlight} terendah, hijau = {highlight} tertinggi.</p>
+      <p className="muted small">Titik = rata-rata, garis = CI 95% bootstrap. Emas = {highlight} terendah, biru = {highlight} tertinggi.</p>
     </div>
   );
 }
 
 const WARNA_PREDIKAT = {
-  'Sangat Baik': '#2F1B41', 'Baik': '#7A4AA8', 'Cukup Baik': '#C62C60',
-  'Kurang Baik': '#FA8617', 'Tidak Baik': '#9A93AD',
+  'Sangat Baik': '#1d4ed8', 'Baik': '#60a5fa', 'Cukup Baik': '#f5b301',
+  'Kurang Baik': '#d97706', 'Tidak Baik': '#94a3b8',
 };
 
 /** Donut distribusi predikat (SVG, tanpa library). */
@@ -138,7 +138,7 @@ export function DonutPredikat({ rows }) {
   return (
     <div className="donut-wrap">
       <svg viewBox="0 0 140 140" className="donut" role="img" aria-label="Distribusi predikat">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#e9f0ed" strokeWidth="20" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#e8effa" strokeWidth="20" />
         {seg.map((s, i) => (
           <circle key={i} cx="70" cy="70" r={r} fill="none" strokeWidth="20"
             stroke={WARNA_PREDIKAT[s.predikat] || '#94a3b8'}
@@ -189,14 +189,16 @@ export function RadarDimensi({ rows }) {
   );
 }
 
-/** Heatmap MK x aspek: warna solid per sel (merah muda = rendah, hijau muda = tinggi). */
+/** Heatmap MK x aspek: emas muda = rendah, biru muda = tinggi (palet biru–putih–emas). */
 export function Heatmap({ data }) {
   if (!data?.rows?.length) return <p className="muted">Tidak ada mata kuliah dengan isian memadai untuk heatmap.</p>;
   const warna = (v) => {
-    if (v == null) return '#f1f5f4';
+    if (v == null) return '#f1f5fb';
     const t = Math.max(0, Math.min(1, (v - 3.4) / 1.6));
-    const rC = Math.round(249 - t * 48), gC = Math.round(200 - t * 22), bC = Math.round(221 + t * 19);
-    return `rgb(${rC},${gC},${bC})`;
+    const campur = (a, b, k) => a.map((c, i) => Math.round(c + (b[i] - c) * k));
+    const emas = [253, 230, 168], putih = [255, 255, 255], biru = [190, 214, 250];
+    const rgb = t < 0.5 ? campur(emas, putih, t * 2) : campur(putih, biru, (t - 0.5) * 2);
+    return `rgb(${rgb.join(',')})`;
   };
   return (
     <div className="table-wrap">
@@ -211,7 +213,7 @@ export function Heatmap({ data }) {
               <td><b>{fmt(row.rata_rata)}</b></td></tr>))}
         </tbody>
       </table>
-      <p className="muted small">Warna lebih merah = rata-rata aspek lebih rendah (skala 3,4–5,0). Hanya MK dengan ≥ batas isian minimal.</p>
+      <p className="muted small">Warna lebih emas = rata-rata aspek lebih rendah, lebih biru = lebih tinggi (skala 3,4–5,0). Hanya MK dengan ≥ batas isian minimal.</p>
     </div>
   );
 }
