@@ -150,7 +150,7 @@ export default function App() {
           <span>{view === 'upload' ? 'Unggah & panduan' : tab}</span>
         </div>
         <div className="topbar-pills">
-          <span className="pill pill-live"><i />API Terhubung</span>
+          <span className={`pill ${health?.status === 'ok' ? 'pill-live' : 'pill-off'}`}><i />{health?.status === 'ok' ? 'API Terhubung' : health ? 'API Bermasalah' : 'Menghubungkan API…'}</span>
           <span className="pill pill-mode">{!data ? 'Belum ada data' : data.is_demo ? 'Data simulasi (demo)' : 'Data asli'}</span>
         </div>
       </header>
@@ -207,7 +207,7 @@ export default function App() {
         perlu diperhatikan; masing-masing sudah tertulis untuk situasi yang mana.
       </p>
       <div className="pilihan-grid" aria-label="Cara memulai">
-        <article className="pilihan pilihan-teal">
+        <article className="pilihan pilihan-biru">
           <span className="pilihan-nomor">1</span>
           <h3>Unggah File Anda</h3>
           <p>Punya berkas hasil isian mahasiswa? Pakai kartu ini. Bisa pilih satu atau beberapa
@@ -250,7 +250,7 @@ export default function App() {
           <span className="pilihan-hint">Boleh pilih lebih dari satu file. Isi tahun ajaran/semester per berkas bila kolom Semester belum ada (mis. 2025-2 akan disimpan sebagai 20252).</span>
         </article>
 
-        <article className="pilihan pilihan-amber">
+        <article className="pilihan pilihan-emas">
           {!data && <span className="badge-mulai">UNTUK PEMULA — MULAI DARI SINI</span>}
           <span className="pilihan-nomor">2</span>
           <h3>Coba Data Demo</h3>
@@ -262,7 +262,7 @@ export default function App() {
           <span className="pilihan-hint">Sekali klik, Anda langsung dibawa ke halaman contoh hasilnya.</span>
         </article>
 
-        <article className="pilihan pilihan-biru">
+        <article className="pilihan pilihan-navy">
           <span className="pilihan-nomor">3</span>
           <h3>Pelajari Formatnya Dulu</h3>
           <p>Tombol ini hanya mengunduh satu berkas contoh ke komputer Anda untuk dilihat kolom-kolomnya.
@@ -647,7 +647,7 @@ export default function App() {
                 <KpiBox label="Memuat saran" value={fmtInt(data.temuan.komentar_saran)} sub={`${fmt(data.temuan.persen_saran, 1)}%`} />
                 <KpiBox label="Temuan spesifik" value={fmtInt(data.temuan.temuan_spesifik)} sub={`pertahankan: ${fmtInt(data.temuan.pertahankan)}`} />
               </div>
-              <Section tone="rose" title="Tema keluhan & saran" note="Penandaannya memakai aturan kata dan frasa, bukan penilaian perasaan otomatis. Satu komentar bisa sekaligus berisi keluhan dan saran, jadi jumlah keduanya tidak harus sama dengan jumlah komentar.">
+              <Section tone="slate" title="Tema keluhan & saran" note="Penandaannya memakai aturan kata dan frasa, bukan penilaian perasaan otomatis. Satu komentar bisa sekaligus berisi keluhan dan saran, jadi jumlah keduanya tidak harus sama dengan jumlah komentar.">
                 {data.temuan.tema.length > 0 ? (
                   <TemaChart rows={data.temuan.tema} />
                 ) : <p className="muted">Tidak ada komentar yang tertandai sebagai keluhan atau saran.</p>}
@@ -658,7 +658,7 @@ export default function App() {
                   { key: 'rata_skor_isian', label: 'Rata skor isian', render: (r) => fmt(r.rata_skor_isian) },
                   { key: 'persen_dari_komentar', label: '% komentar', render: (r) => `${fmt(r.persen_dari_komentar, 1)}%` }]} />
               </Section>
-              <Section tone="rose" title="Prioritas tinggi — untuk dibaca manual" note="Bagian ini sengaja hanya menampilkan kode dosen (Dosen-001, Dosen-002, …) dan kutipan yang sudah disensor identitasnya — cukup untuk ditindaklanjuti tanpa membuka siapa orangnya.">
+              <Section tone="slate" title="Prioritas tinggi — untuk dibaca manual" note="Bagian ini sengaja hanya menampilkan kode dosen (Dosen-001, Dosen-002, …) dan kutipan yang sudah disensor identitasnya — cukup untuk ditindaklanjuti tanpa membuka siapa orangnya.">
                 {data.temuan.prioritas_tinggi.map((r, i) => (
                   <div className="finding" key={i}>
                     <div className="finding-head"><Badge text={r.jenis} /><b>{r.tema}</b>

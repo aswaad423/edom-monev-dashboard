@@ -9,9 +9,10 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-WARNA_UTAMA = colors.HexColor("#2F1B41")
-WARNA_MUTED = colors.HexColor("#5F726C")
-WARNA_LINE = colors.HexColor("#DCE5E0")
+WARNA_UTAMA = colors.HexColor("#1D4ED8")
+WARNA_MUTED = colors.HexColor("#5B6B84")
+WARNA_LINE = colors.HexColor("#DBE4F3")
+WARNA_AKSEN = colors.HexColor("#F5B301")
 
 
 def _inline(teks):
@@ -41,7 +42,7 @@ def _gaya():
                                  spaceAfter=3),
         "quote": ParagraphStyle("QuoteLaporan", parent=ss["Normal"], fontName="Helvetica-Oblique",
                                 fontSize=9, leading=12.5, leftIndent=12, textColor=WARNA_MUTED,
-                                backColor=colors.HexColor("#FFF7EA"), borderPadding=5,
+                                backColor=colors.HexColor("#FFF8E6"), borderPadding=5,
                                 spaceBefore=4, spaceAfter=8),
         "cell": ParagraphStyle("CellLaporan", parent=ss["Normal"], fontName="Helvetica",
                                fontSize=7.5, leading=10),
@@ -54,6 +55,10 @@ def _footer(canvas, doc):
     canvas.saveState()
     canvas.setStrokeColor(WARNA_LINE)
     canvas.line(2 * cm, 1.45 * cm, A4[0] - 2 * cm, 1.45 * cm)
+    canvas.setStrokeColor(WARNA_AKSEN)
+    canvas.setLineWidth(1.2)
+    canvas.line(2 * cm, 1.42 * cm, A4[0] - 2 * cm, 1.42 * cm)
+    canvas.setLineWidth(1)
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(WARNA_MUTED)
     canvas.drawString(2 * cm, 1.05 * cm, "Laporan EDOM / Monev Pembelajaran")
@@ -83,7 +88,7 @@ def _tabel(blok, gaya, lebar_tersedia):
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("GRID", (0, 0), (-1, -1), 0.4, WARNA_LINE),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F7FAF8")]),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F7FAFF")]),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
         ("RIGHTPADDING", (0, 0), (-1, -1), 4),
         ("TOPPADDING", (0, 0), (-1, -1), 3),
