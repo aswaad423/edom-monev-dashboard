@@ -79,7 +79,12 @@ Bila berkas belum punya kolom Semester/Tahun Ajaran, isi label semester per berk
 ## Laporan AI (opsional)
 
 Tab **Laporan AI** membuat laporan naratif dari data agregat hasil analisis.
-Atur salah satu env berikut di server (mis. Railway/Render) untuk mengaktifkan AI:
+Cara tercepat mengaktifkan AI tanpa mengubah pengaturan server: buka tab **Laporan AI**,
+tempel API key Gemini (gratis dari https://aistudio.google.com/apikey) di kotak
+**Aktifkan AI Gemini**, lalu klik **Aktifkan AI**. Kunci disimpan di browser
+(`localStorage`) dan hanya dikirim ke server saat laporan dibuat.
+
+Alternatif lewat environment variable server (mis. Railway/Render):
 
 - `GEMINI_API_KEY` — memakai Google Gemini (model default `gemini-2.5-flash`)
 - `OPENAI_API_KEY` atau `AI_API_KEY` — memakai endpoint OpenAI-compatible (default `https://api.openai.com/v1`, model `gpt-4o-mini`)

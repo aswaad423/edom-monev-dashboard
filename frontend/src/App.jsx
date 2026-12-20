@@ -35,6 +35,11 @@ export default function App() {
   const [semesterLoading, setSemesterLoading] = useState(false);
   const [laporanAI, setLaporanAI] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [geminiKey, setGeminiKey] = useState(() => {
+    try { return localStorage.getItem('edom_gemini_key') || ''; } catch { return ''; }
+  });
+  const [keyInput, setKeyInput] = useState('');
+  const [keyPesan, setKeyPesan] = useState('');
   const [error, setError] = useState('');
   const [tab, setTab] = useState(TABS[0]);
   const [health, setHealth] = useState(null);
@@ -92,11 +97,25 @@ export default function App() {
     if (!data) return;
     setAiLoading(true); setError('');
     try {
-      const res = await generateLaporan(data.job_id);
+      const res = await generateLaporan(data.job_id, geminiKey);
       setLaporanAI(res);
     } catch (e) {
       setError(e.message || 'Laporan AI belum berhasil dibuat. Coba lagi.');
     } finally { setAiLoading(false); }
+  }
+
+  function simpanKunciAI() {
+    const k = keyInput.trim();
+    if (!k) { setKeyPesan('Tempel API key Gemini terlebih dahulu.'); return; }
+    try { localStorage.setItem('edom_gemini_key', k); } catch { /* penyimpanan browser diblokir */ }
+    setGeminiKey(k); setKeyInput(''); setLaporanAI(null);
+    setKeyPesan('Kunci tersimpan di browser ini — AI siap dipakai.');
+  }
+
+  function hapusKunciAI() {
+    try { localStorage.removeItem('edom_gemini_key'); } catch { /* abaikan */ }
+    setGeminiKey(''); setLaporanAI(null);
+    setKeyPesan('Kunci dihapus dari browser ini.');
   }
 
   const ov = data?.overview;
@@ -827,9 +846,27 @@ export default function App() {
                 <div className="ai-status">
                   {health?.ai?.available ? (
                     <span className="badge ok">AI aktif · {health.ai.provider} · {health.ai.model}</span>
+                  ) : geminiKey ? (
+                    <span className="badge ok">AI aktif · Gemini · kunci tersimpan di browser ini</span>
                   ) : (
-                    <span className="badge warn">Mode lokal (template data) — API key AI belum diatur</span>
+                    <span className="badge warn">Mode lokal (template data) — AI belum aktif</span>
                   )}
+                </div>
+                <div className="ai-key-box">
+                  <label htmlFor="gemini-key"><b>Aktifkan AI Gemini</b> <span className="muted small">— tanpa ubah pengaturan server/Railway</span></label>
+                  <div className="ai-key-row">
+                    <input id="gemini-key" type="password" autoComplete="off" spellCheck={false}
+                      placeholder={geminiKey ? 'Kunci sudah tersimpan — tempel kunci baru untuk mengganti' : 'Tempel API key Gemini di sini (AIza…)'}
+                      value={keyInput} onChange={(e) => { setKeyInput(e.target.value); setKeyPesan(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') simpanKunciAI(); }} />
+                    <button className="primary" type="button" onClick={simpanKunciAI}>Aktifkan AI</button>
+                    {geminiKey && <button type="button" onClick={hapusKunciAI}>Hapus kunci</button>}
+                  </div>
+                  {keyPesan && <p className="muted small" style={{ margin: '6px 0 0' }}>{keyPesan}</p>}
+                  <p className="muted small" style={{ margin: '6px 0 0' }}>
+                    Kunci hanya disimpan di browser Anda dan dikirim ke server saat laporan dibuat — tidak ditulis ke kode/repo.
+                    Buat kunci gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>.
+                  </p>
                 </div>
                 <div className="actions" style={{ marginTop: 12 }}>
                   <button className="primary" disabled={aiLoading} onClick={buatLaporanAI}>

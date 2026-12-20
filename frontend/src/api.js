@@ -47,8 +47,9 @@ export async function tetapkanSemester(jobId, semester) {
   return parse(await fetch(`${BASE}/api/jobs/${jobId}/tetapkan-semester`, { method: 'POST', body: fd }));
 }
 
-export async function generateLaporan(jobId) {
+export async function generateLaporan(jobId, apiKey = '') {
   const fd = new FormData();
+  if (apiKey) fd.append('api_key', apiKey);
   return parse(await fetch(`${BASE}/api/jobs/${jobId}/laporan-ai`, { method: 'POST', body: fd }));
 }
 

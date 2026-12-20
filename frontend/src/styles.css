@@ -275,6 +275,10 @@ table thead th { background: #e8effa; }
 
 /* ---- Laporan AI ---- */
 .ai-status { margin: 4px 0 2px; }
+.ai-key-box { background: #f8fbff; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 9px; padding: 12px 14px; margin: 12px 0; }
+.ai-key-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 7px; }
+.ai-key-row input { flex: 1; min-width: 240px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; background: #fff; }
+.ai-key-row input:focus { border-color: var(--accent); outline: 2px solid #cfe0ff; outline-offset: 0; }
 .ai-report { background: #f8fbff; border: 1px solid var(--line); border-radius: 9px; padding: 16px 20px; margin-top: 12px; line-height: 1.65; }
 .ai-report h2 { margin-top: 4px; }
 .ai-report h3 { margin-top: 18px; color: var(--accent); }

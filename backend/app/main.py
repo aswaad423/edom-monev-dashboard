@@ -194,10 +194,10 @@ def ganti_semester(job_id: str, semester: str = Form("")):
 
 
 @app.post("/api/jobs/{job_id}/laporan-ai")
-def buat_laporan_ai(job_id: str):
+def buat_laporan_ai(job_id: str, api_key: str = Form("")):
     """Buat laporan naratif dari hasil analisis (AI bila API key tersedia, fallback lokal)."""
     job = _job(job_id)
-    hasil = generate_laporan(job["payload"])
+    hasil = generate_laporan(job["payload"], api_key=api_key.strip() or None)
     job["laporan_ai"] = hasil
     return hasil
 

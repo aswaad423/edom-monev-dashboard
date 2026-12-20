@@ -14,7 +14,15 @@ import urllib.error
 import urllib.request
 
 
-def ai_status():
+def ai_status(api_key=None):
+    kunci_browser = (api_key or "").strip()
+    if kunci_browser:
+        return {
+            "available": True,
+            "provider": "gemini",
+            "model": os.environ.get("AI_MODEL") or os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash",
+            "source": "browser",
+        }
     if os.environ.get("GEMINI_API_KEY"):
         return {
             "available": True,
@@ -124,8 +132,8 @@ def _prompt(data):
     )
 
 
-def _panggil_gemini(prompt, model):
-    key = os.environ["GEMINI_API_KEY"]
+def _panggil_gemini(prompt, model, key=None):
+    key = (key or "").strip() or os.environ["GEMINI_API_KEY"]
     url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
            f"{model}:generateContent?key={key}")
     body = {
@@ -325,9 +333,12 @@ def laporan_lokal(payload, catatan_tambahan=None):
     return "\n".join(L).strip() + "\n"
 
 
-def generate_laporan(payload):
-    """Kembalikan dict: status, provider, model, laporan, catatan."""
-    cfg = ai_status()
+def generate_laporan(payload, api_key=None):
+    """Kembalikan dict: status, provider, model, laporan, catatan.
+
+    api_key opsional: kunci Gemini yang dikirim dari browser (tanpa perlu env server).
+    """
+    cfg = ai_status(api_key)
     data = _ringkas_data(payload)
     if not cfg["available"]:
         return {
@@ -336,16 +347,16 @@ def generate_laporan(payload):
             "model": "template-lokal",
             "laporan": laporan_lokal(payload),
             "catatan": (
-                "API key AI belum diatur di server, jadi laporan dibuat otomatis dari template data "
-                "(tanpa layanan AI eksternal). Atur env GEMINI_API_KEY atau OPENAI_API_KEY untuk "
-                "mendapatkan laporan naratif AI."
+                "Laporan dibuat otomatis dari template data karena kunci AI belum aktif. "
+                "Tempel API key Gemini di tab Laporan AI (atau atur env GEMINI_API_KEY di server) "
+                "untuk mendapatkan laporan naratif AI."
             ),
         }
 
     prompt = _prompt(data)
     try:
         if cfg["provider"] == "gemini":
-            laporan = _panggil_gemini(prompt, cfg["model"])
+            laporan = _panggil_gemini(prompt, cfg["model"], api_key if cfg.get("source") == "browser" else None)
         else:
             laporan = _panggil_openai(prompt, cfg["model"], cfg["base_url"])
         return {
